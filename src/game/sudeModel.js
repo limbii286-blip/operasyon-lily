@@ -25,7 +25,7 @@ export function drawSude(ctx, sude, options = {}) {
   const isCrouchStage =
     mood === 'caught' &&
     sude.caughtHold &&
-    (sude.caughtElapsed ?? 1) < 0.42 &&
+    (sude.caughtElapsed ?? 2.8) < 1.15 &&
     Boolean(assets?.get(crouchKey));
   const holdKey = isCrouchStage
     ? crouchKey
@@ -166,7 +166,7 @@ function drawSudeSprite(
   let tilt = 0;
   let sy = 1;
   if (isCaught) {
-    tilt = Math.sin(t * 6) * 0.02;
+    tilt = Math.sin(t * 3.5) * 0.015;
   } else {
     sy = 1 + Math.sin(t * 2.6) * 0.012;
     if (mood === 'wave') {
@@ -190,8 +190,10 @@ function drawSudeSprite(
   ctx.restore();
 
   if (mood === 'caught') {
-    // Sude'nin yüzü kızarır (sıcak kırmızı yanak & yüz kızarması)
+    // Sude'nin yüzü yavaşça kızarır (sıcak kırmızı yanak & yüz kızarması)
+    const blushAlpha = Math.min(1, (sude.caughtElapsed ?? 2.8) / 0.8);
     ctx.save();
+    ctx.globalAlpha = blushAlpha;
     if (isHoldPose) {
       ctx.scale(-1, 1);
     }

@@ -101,6 +101,7 @@ export class Game {
     this.barkCount = 0;
     this.sudeCaughtHold = false;
     this.caughtModalDelay = 0;
+    this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
@@ -224,6 +225,7 @@ export class Game {
     this.barkCount = 0;
     this.sudeCaughtHold = false;
     this.caughtModalDelay = 0;
+    this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
@@ -270,7 +272,9 @@ export class Game {
       sudeInvestigating: this.sudeInvestigating,
       sudeArrivalReason: this.sudeArrivalReason,
       sudeCaughtHold: this.sudeCaughtHold,
-      caughtElapsed: this.sudeCaughtHold ? Math.max(0, 1.0 - this.caughtModalDelay) : 0,
+      caughtElapsed: this.sudeCaughtHold
+        ? Math.max(0, (this.caughtCutsceneDuration || 2.8) - this.caughtModalDelay)
+        : 0,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -862,7 +866,8 @@ export class Game {
     this.ui.setTouchControlsVisible(false);
     if (bySude) {
       this.sudeCaughtHold = true;
-      this.caughtModalDelay = 1.0;
+      this.caughtCutsceneDuration = 2.8;
+      this.caughtModalDelay = 2.8;
       this.pendingLosePayload = { won: false, title, reason };
       this.lily.vx = 0;
       this.lily.vy = 0;
@@ -875,6 +880,7 @@ export class Game {
     }
     this.sudeCaughtHold = false;
     this.caughtModalDelay = 0;
+    this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
     this.ui.showResult({
       won: false,
