@@ -7,7 +7,7 @@ import { COLORS, LILY_COLORS } from './constants.js';
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('./player.js').Lily} lily
- * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean, isEscaping?: boolean, hasSock?: boolean }} [options]
+ * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean, isEscaping?: boolean, hasSock?: boolean, sad?: boolean }} [options]
  */
 export function drawLily(ctx, lily, options = {}) {
   const {
@@ -17,6 +17,7 @@ export function drawLily(ctx, lily, options = {}) {
     showBarkBubble = true,
     isEscaping = false,
     hasSock = false,
+    sad = false,
   } = options;
 
   const state = lily.animState || 'idle';
@@ -55,6 +56,7 @@ export function drawLily(ctx, lily, options = {}) {
       showShadow,
       showBarkBubble,
       hasCarry: Boolean(hasSock || isEscaping),
+      sad: Boolean(sad || state === 'sad'),
       vx: lily.vx || 0,
       vy: lily.vy || 0,
       idleSprite,
@@ -128,6 +130,7 @@ function drawLilySprite(
     showShadow,
     showBarkBubble,
     hasCarry = false,
+    sad = false,
     vx = 0,
     vy = 0,
     idleSprite = null,
@@ -147,6 +150,7 @@ function drawLilySprite(
   }
 
   const isSleep = state === 'sleep';
+  const isSad = sad || state === 'sad';
   let activeSprite = sprite;
   let bounceY = 0;
   let tilt = 0;
@@ -156,6 +160,12 @@ function drawLilySprite(
 
   if (isSleep) {
     stretchY = 1 + Math.sin(t * 2.1) * 0.03;
+  } else if (isSad) {
+    activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
+    tilt = 0.12;
+    stretchY = 0.94;
+    stretchX = 1.03;
+    bounceY = Math.sin(t * 10) * 0.7;
   } else if (state === 'run') {
     const speedRatio = Math.min(1.25, Math.max(0.75, Math.abs(vx) / 230));
     const cycle = t * (hasCarry ? 18 : 15) * speedRatio;
@@ -167,7 +177,27 @@ function drawLilySprite(
       stretchX = 1 + wave * 0.08;
       stretchY = 1 - wave * 0.07;
       skewX = Math.cos(cycle) * 0.09;
-    } else {
+    } else if (state === 'sad') {
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
+    ctx.stroke();
+
+    // Üzgün kaş & gözyaşı
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6.5);
+    ctx.lineTo(2.5, -8.5);
+    ctx.moveTo(6.5, -8.5);
+    ctx.lineTo(10.5, -6.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7ec4e8';
+    ctx.beginPath();
+    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
       activeSprite = wave > -0.25 ? (runSprite || sprite) : (idleSprite || runSprite || sprite);
       bounceY = wave > 0 ? -wave * 6.2 : Math.abs(wave) * 0.8;
       tilt = Math.cos(cycle) * 0.095 + 0.04;
@@ -193,6 +223,26 @@ function drawLilySprite(
   } else if (state === 'bark') {
     activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     tilt = -0.12;
+  } else if (state === 'sad') {
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
+    ctx.stroke();
+
+    // Üzgün kaş & gözyaşı
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6.5);
+    ctx.lineTo(2.5, -8.5);
+    ctx.moveTo(6.5, -8.5);
+    ctx.lineTo(10.5, -6.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7ec4e8';
+    ctx.beginPath();
+    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     const breath = Math.sin(t * 3.2);
@@ -218,6 +268,43 @@ function drawLilySprite(
   }
   ctx.rotate(tilt);
   ctx.drawImage(activeSprite, -targetW / 2, -targetH, targetW, targetH);
+
+  if (isSad) {
+    // Üzgün köpek yavrusu ifadesi (düşük kaşlar, gözyaşı damlası, bükük dudak)
+    const fx = targetW * 0.23;
+    const fy = -targetH * 0.62;
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(fx - 7, fy - 4.5);
+    ctx.lineTo(fx - 1.5, fy - 7);
+    ctx.moveTo(fx + 5, fy - 7);
+    ctx.lineTo(fx + 9.5, fy - 4.5);
+    ctx.stroke();
+
+    // Parlak mavi gözyaşı damlası
+    ctx.fillStyle = '#7ec4e8';
+    ctx.strokeStyle = '#4a3525';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(fx - 2.5, fy + 1.5);
+    ctx.quadraticCurveTo(fx - 5, fy + 5.5, fx - 2.5, fy + 7);
+    ctx.quadraticCurveTo(fx, fy + 5.5, fx - 2.5, fy + 1.5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(fx - 3.1, fy + 4.8, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Küçük üzgün ağız çizgisi
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(fx + 7, fy + 6.8, 2.5, Math.PI + 0.35, -0.35);
+    ctx.stroke();
+  }
   ctx.restore();
 
   if (isSleep) {
@@ -280,6 +367,26 @@ function drawSingleLeg(ctx, topX, topY, footX, footY, color, isHind) {
     ctx.quadraticCurveTo(topX - 5.8, topY + 5, footX - 2.2, footY - 2);
     ctx.lineTo(footX + 2.2, footY - 2);
     ctx.quadraticCurveTo(topX + 2.8, topY + 6, topX + 3.2, topY);
+  } else if (state === 'sad') {
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
+    ctx.stroke();
+
+    // Üzgün kaş & gözyaşı
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6.5);
+    ctx.lineTo(2.5, -8.5);
+    ctx.moveTo(6.5, -8.5);
+    ctx.lineTo(10.5, -6.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7ec4e8';
+    ctx.beginPath();
+    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     ctx.moveTo(topX - 2.1, topY);
     ctx.lineTo(footX - 1.8, footY - 2);
@@ -544,6 +651,26 @@ function drawHead(ctx, lily, t, state) {
     ctx.ellipse(11.2, 4.8, 1.6, 2.0, 0.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (state === 'sad') {
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
+    ctx.stroke();
+
+    // Üzgün kaş & gözyaşı
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6.5);
+    ctx.lineTo(2.5, -8.5);
+    ctx.moveTo(6.5, -8.5);
+    ctx.lineTo(10.5, -6.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7ec4e8';
+    ctx.beginPath();
+    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     ctx.strokeStyle = LILY_COLORS.outline;
     ctx.lineWidth = 1.4;
@@ -569,6 +696,26 @@ function drawHead(ctx, lily, t, state) {
     ctx.beginPath();
     ctx.arc(5.2, -2.2, 2.8, 0.2, Math.PI - 0.2);
     ctx.stroke();
+  } else if (state === 'sad') {
+    ctx.strokeStyle = LILY_COLORS.outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
+    ctx.stroke();
+
+    // Üzgün kaş & gözyaşı
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6.5);
+    ctx.lineTo(2.5, -8.5);
+    ctx.moveTo(6.5, -8.5);
+    ctx.lineTo(10.5, -6.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7ec4e8';
+    ctx.beginPath();
+    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     drawRealisticDogEye(ctx, 5.4, -2.6, 3.4);
     drawRealisticDogEye(ctx, 10.4, -3.0, 2.35);

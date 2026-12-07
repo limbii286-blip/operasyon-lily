@@ -157,6 +157,23 @@ function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleS
   ctx.restore();
 
   if (mood === 'caught') {
+    // Sude'nin yüzü kızarır (sıcak kırmızı yanak & yüz kızarması)
+    ctx.save();
+    const flushGrad = ctx.createRadialGradient(8, -104, 2, 8, -104, 20);
+    flushGrad.addColorStop(0, 'rgba(232, 62, 58, 0.46)');
+    flushGrad.addColorStop(1, 'rgba(232, 62, 58, 0)');
+    ctx.fillStyle = flushGrad;
+    ctx.beginPath();
+    ctx.arc(8, -104, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(225, 55, 52, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(2, -101, 5.2, 3.0, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(14, -101, 4.6, 2.8, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.save();
     if (facing === -1) {
       ctx.scale(-1, 1);
@@ -585,7 +602,7 @@ function drawSpeechBubble(ctx, mood, facing, t, urgent = false) {
   else if (mood === 'check') text = 'Lily, noldu?';
   else if (mood === 'home') text = 'Ben geldim Lily!';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
-  else if (mood === 'caught') text = 'LİLY! Yine mi?!';
+  else if (mood === 'caught') text = 'LİLY!';
   if (!text) return;
 
   const bob = Math.sin(t * 3) * 2;

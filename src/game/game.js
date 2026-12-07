@@ -98,6 +98,9 @@ export class Game {
     this.ekoAttacking = false;
     this.ekoHitFreeze = false;
     this.barkCount = 0;
+    this.sudeCaughtHold = false;
+    this.caughtModalDelay = 0;
+    this.pendingLosePayload = null;
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
@@ -218,6 +221,9 @@ export class Game {
     this.ekoAttacking = false;
     this.ekoHitFreeze = false;
     this.barkCount = 0;
+    this.sudeCaughtHold = false;
+    this.caughtModalDelay = 0;
+    this.pendingLosePayload = null;
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
@@ -262,6 +268,7 @@ export class Game {
       sudeX: this.sudeX,
       sudeInvestigating: this.sudeInvestigating,
       sudeArrivalReason: this.sudeArrivalReason,
+      sudeCaughtHold: this.sudeCaughtHold,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -306,6 +313,14 @@ export class Game {
     }
 
     if (this.state !== GAME_STATES.PLAYING && this.state !== GAME_STATES.ESCAPE) {
+      if (this.state === GAME_STATES.CAUGHT && this.caughtModalDelay > 0) {
+        this.caughtModalDelay -= dt;
+        if (this.caughtModalDelay <= 0 && this.pendingLosePayload) {
+          const payload = this.pendingLosePayload;
+          this.pendingLosePayload = null;
+          this.ui.showResult(payload);
+        }
+      }
       for (const entity of this.entities) {
         if (entity instanceof GrumpyCat) entity.update(dt, { lily: this.lily });
       }
@@ -322,7 +337,7 @@ export class Game {
         if (entity.attackFinished) {
           this.ekoAttacking = false;
           this.ekoHitFreeze = false;
-          this.#loseLevel(this.pendingLoseReason, 'Yandın!');
+          this.#loseLevel(this.pendingLoseReason, 'Yandın!', { bySude: false });
           return;
         }
       }
@@ -817,11 +832,29 @@ export class Game {
   /**
    * @param {string} reason
    * @param {string} [title]
+   * @param {{ bySude?: boolean }} [options]
    */
-  #loseLevel(reason, title = 'Yakalandın!') {
+  #loseLevel(reason, title = 'Yakalandın!', options = {}) {
+    const { bySude = true } = options;
     this.state = GAME_STATES.CAUGHT;
     this.audio.play('caught');
     this.ui.setTouchControlsVisible(false);
+    if (bySude) {
+      this.sudeCaughtHold = true;
+      this.caughtModalDelay = 1.0;
+      this.pendingLosePayload = { won: false, title, reason };
+      this.lily.vx = 0;
+      this.lily.vy = 0;
+      this.lily.animState = 'sad';
+      this.sudeX = Math.min(
+        WORLD_WIDTH - 64,
+        Math.max(96, this.sudeX > WORLD_WIDTH - 40 ? this.lily.x + 52 : this.sudeX),
+      );
+      return;
+    }
+    this.sudeCaughtHold = false;
+    this.caughtModalDelay = 0;
+    this.pendingLosePayload = null;
     this.ui.showResult({
       won: false,
       title,

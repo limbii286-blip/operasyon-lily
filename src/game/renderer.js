@@ -95,7 +95,12 @@ export class Renderer {
     this.#drawBarkWaves(ctx, state.barkWaves || []);
     this.#drawParticles(ctx, state.particles || []);
 
-    if (state.lily) {
+    const sudeHoldingLily =
+      state.state === GAME_STATES.CAUGHT &&
+      state.sudeCaughtHold &&
+      Boolean(state.lily);
+
+    if (state.lily && !sudeHoldingLily) {
       const shadowY = findSurfaceBelow(
         state.lily.x,
         state.lily.w,
@@ -1736,12 +1741,55 @@ export class Renderer {
         WORLD_WIDTH - 48,
         Math.max(100, state.sudeX ?? state.lily.x + 60),
       );
-      const facing = state.lily.x + state.lily.w / 2 < sudeX ? -1 : 1;
+      const facing = state.sudeCaughtHold
+        ? -1
+        : state.lily.x + state.lily.w / 2 < sudeX
+          ? -1
+          : 1;
       drawSude(
         ctx,
         { x: sudeX, y: floorY, facing, mood: 'caught', animTime: elapsed },
         { assets: this.assets, renderScale: 1.15 },
       );
+
+      if (state.sudeCaughtHold) {
+        const heldX = sudeX + facing * 26;
+        const heldY = floorY - 72;
+        const hasSock = Boolean(
+          (state.bonus?.collected && state.bonus?.kind === 'sock') ||
+            (state.target?.collected && state.target?.kind === 'sock'),
+        );
+        const heldLily = {
+          ...state.lily,
+          x: heldX - state.lily.w / 2,
+          y: heldY - state.lily.h,
+          facing,
+          animState: 'sad',
+          animTime: elapsed,
+        };
+        drawLily(ctx, heldLily, {
+          assets: this.assets,
+          renderScale: 1.1,
+          showShadow: false,
+          hasSock,
+          sad: true,
+        });
+
+        // Sude'nin Lily'yi tutan elleri
+        ctx.save();
+        ctx.fillStyle = '#f0c4a6';
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(heldX - 8, heldY - 12, 6.2, 4.2, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(heldX + 8, heldY - 10, 6.2, 4.2, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
