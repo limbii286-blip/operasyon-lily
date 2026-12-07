@@ -36,7 +36,8 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.fill();
   ctx.restore();
 
-  const breath = Math.sin(t * 2.4) * 1.1;
+  const isWalking = mood === 'walk';
+  const breath = isWalking ? Math.abs(Math.sin(t * 7.5)) * -2.8 : Math.sin(t * 2.4) * 1.1;
 
   ctx.save();
   ctx.translate(sude.x, sude.y);
@@ -48,7 +49,7 @@ export function drawSude(ctx, sude, options = {}) {
   drawBackHair(ctx, breath);
 
   // 2. Koyu kahve tayt ve sevimli pembe ev terlikleri
-  drawLegsAndSlippers(ctx);
+  drawLegsAndSlippers(ctx, mood, t);
 
   // 3. Arka kol (mood'a göre)
   drawBackArm(ctx, mood, t);
@@ -63,7 +64,7 @@ export function drawSude(ctx, sude, options = {}) {
   drawFrontArm(ctx, mood, t);
 
   // 7. Konuşma balonu (her zaman okunaklı yönde)
-  drawSpeechBubble(ctx, mood, facing, t);
+  drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
 
   ctx.restore();
 }
@@ -100,35 +101,52 @@ function drawBackHair(ctx, breath) {
   ctx.restore();
 }
 
-function drawLegsAndSlippers(ctx) {
+function drawLegsAndSlippers(ctx, mood, t) {
   ctx.save();
   ctx.strokeStyle = SUDE_COLORS.outline;
   ctx.lineWidth = 2.3;
 
+  const isWalking = mood === 'walk';
+  const stride = isWalking ? Math.sin(t * 7.5) * 0.34 : 0;
+
   // Sol (arka) bacak
+  ctx.save();
+  ctx.translate(-6, -45);
+  ctx.rotate(-stride);
   ctx.fillStyle = SUDE_COLORS.leggings;
   ctx.beginPath();
-  ctx.roundRect(-11, -46, 9, 41, 4);
+  ctx.roundRect(-4.5, 0, 9, 40, 4);
   ctx.fill();
   ctx.stroke();
+
+  ctx.fillStyle = SUDE_COLORS.shirtCream;
+  ctx.fillRect(-3.5, 35, 7, 5);
+  ctx.fillStyle = SUDE_COLORS.slipper;
+  ctx.beginPath();
+  ctx.ellipse(1.5, 42, 8.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 
   // Sağ (ön) bacak
+  ctx.save();
+  ctx.translate(6, -45);
+  ctx.rotate(stride);
+  ctx.fillStyle = SUDE_COLORS.leggings;
   ctx.beginPath();
-  ctx.roundRect(1, -46, 9, 41, 4);
+  ctx.roundRect(-4.5, 0, 9, 40, 4);
   ctx.fill();
   ctx.stroke();
 
-  // Krem çizgili çorap ucu + pembe ev terlikleri
-  for (const sx of [-11, 1]) {
-    ctx.fillStyle = SUDE_COLORS.shirtCream;
-    ctx.fillRect(sx + 1, -10, 7, 5);
+  ctx.fillStyle = SUDE_COLORS.shirtCream;
+  ctx.fillRect(-3.5, 35, 7, 5);
+  ctx.fillStyle = SUDE_COLORS.slipper;
+  ctx.beginPath();
+  ctx.ellipse(1.5, 42, 8.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 
-    ctx.fillStyle = SUDE_COLORS.slipper;
-    ctx.beginPath();
-    ctx.ellipse(sx + 6, -3, 8.5, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -187,8 +205,9 @@ function drawBackArm(ctx, mood, t) {
     ctx.fill();
     ctx.stroke();
   } else {
+    const walkSwing = mood === 'walk' ? Math.sin(t * 7.5) * 0.42 : 0;
     ctx.translate(10, -74);
-    ctx.rotate(1.15);
+    ctx.rotate(1.15 + walkSwing);
     drawStripedSleeve(ctx, 0, 0, 21);
     ctx.fillStyle = SUDE_COLORS.skin;
     ctx.beginPath();
@@ -222,7 +241,12 @@ function drawFrontArm(ctx, mood, t) {
     ctx.fill();
     ctx.stroke();
   } else {
-    const gentleSwing = mood === 'happy' ? Math.sin(t * 3) * 0.08 : 0;
+    const gentleSwing =
+      mood === 'walk'
+        ? -Math.sin(t * 7.5) * 0.42
+        : mood === 'happy'
+          ? Math.sin(t * 3) * 0.08
+          : 0;
     ctx.translate(-11, -74);
     ctx.rotate(1.75 + gentleSwing);
     drawStripedSleeve(ctx, 0, 0, 22);
@@ -388,10 +412,11 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
   ctx.restore();
 }
 
-function drawSpeechBubble(ctx, mood, facing, t) {
+function drawSpeechBubble(ctx, mood, facing, t, urgent = false) {
   let text = '';
   if (mood === 'wave') text = 'Görüşürüz Lily!';
   else if (mood === 'peek') text = 'Lily?';
+  else if (mood === 'walk') text = urgent ? 'Lily!!' : 'Lily? Orada mısın?';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
   else if (mood === 'caught') text = 'LİLY! Yine mi?!';
   if (!text) return;

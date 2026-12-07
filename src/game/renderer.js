@@ -1016,16 +1016,19 @@ export class Renderer {
         { x: 825, y: floorY, facing: -1, mood: 'wave', animTime: elapsed },
         { assets: this.assets, renderScale: 1.2 },
       );
-    } else if (
-      state.state === GAME_STATES.ESCAPE &&
-      (state.escapeTimer ?? 10) <= 4.5
-    ) {
-      const t = Math.min(1, (4.5 - (state.escapeTimer ?? 0)) / 1.2);
-      const peekX = 970 - t * 65;
+    } else if (state.state === GAME_STATES.ESCAPE) {
+      const sudeX = state.sudeX ?? WORLD_WIDTH + 34;
       drawSude(
         ctx,
-        { x: peekX, y: floorY, facing: -1, mood: 'peek', animTime: elapsed },
-        { assets: this.assets, renderScale: 1.2 },
+        {
+          x: sudeX,
+          y: floorY,
+          facing: -1,
+          mood: 'walk',
+          urgent: (state.escapeTimer ?? 10) <= 3.5,
+          animTime: elapsed,
+        },
+        { assets: this.assets, renderScale: 1.15 },
       );
     } else if (state.state === GAME_STATES.WON && state.bed) {
       drawSude(
@@ -1041,12 +1044,13 @@ export class Renderer {
       );
     } else if (state.state === GAME_STATES.CAUGHT && state.lily) {
       const sudeX = Math.min(
-        WORLD_WIDTH - 60,
-        Math.max(120, state.lily.x + state.lily.w + 56),
+        WORLD_WIDTH - 48,
+        Math.max(100, state.sudeX ?? state.lily.x + 60),
       );
+      const facing = state.lily.x + state.lily.w / 2 < sudeX ? -1 : 1;
       drawSude(
         ctx,
-        { x: sudeX, y: floorY, facing: -1, mood: 'caught', animTime: elapsed },
+        { x: sudeX, y: floorY, facing, mood: 'caught', animTime: elapsed },
         { assets: this.assets, renderScale: 1.15 },
       );
     }

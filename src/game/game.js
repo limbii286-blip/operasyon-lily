@@ -90,6 +90,7 @@ export class Game {
     this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = 0;
+    this.sudeX = WORLD_WIDTH + 40;
 
     this.elapsed = 0;
     this.accumulator = 0;
@@ -201,6 +202,7 @@ export class Game {
     this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = def.escapeTime;
+    this.sudeX = WORLD_WIDTH + 40;
     this.ui.hideResult();
     if (startPlaying) {
       this.state = GAME_STATES.PLAYING;
@@ -242,6 +244,7 @@ export class Game {
       roomTheme: this.level.roomTheme,
       escapeTimer: this.escapeTimer,
       escapeDuration: this.level.escapeTime,
+      sudeX: this.sudeX,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -494,9 +497,17 @@ export class Game {
       );
     }
 
-    // Kaçış geri sayımı ve yatağa dönüş kontrolü
+    // Kaçış geri sayımı, Sude'nin gerçek zamanlı yaklaşması ve yakalama kontrolü
     if (this.state === GAME_STATES.ESCAPE) {
       this.escapeTimer -= dt;
+      const progress = Math.min(
+        1,
+        Math.max(0, 1 - this.escapeTimer / this.level.escapeTime),
+      );
+      const startX = WORLD_WIDTH + 34;
+      const endX = this.bed.x + this.bed.w + 48;
+      this.sudeX = startX + (endX - startX) * progress;
+
       if (this.escapeTimer > 0 && this.escapeTimer <= 4.0) {
         const sec = Math.ceil(this.escapeTimer);
         if (this.lastTickSec !== sec) {
@@ -504,15 +515,22 @@ export class Game {
           this.audio.play('tick');
         }
       }
-      if (
-        this.bed &&
-        this.lily.onGround &&
-        rectsOverlap(this.lily, this.bed)
-      ) {
+
+      const inBed =
+        this.bed && this.lily.onGround && rectsOverlap(this.lily, this.bed);
+      const lilyCenterX = this.lily.x + this.lily.w / 2;
+      const sudeCaughtLily =
+        !inBed &&
+        Math.abs(lilyCenterX - this.sudeX) < 34 &&
+        this.lily.y + this.lily.h > 466 - 132;
+
+      if (inBed) {
         this.#winLevel();
+      } else if (sudeCaughtLily) {
+        this.#loseLevel('Sude seni yakaladı!');
       } else if (this.escapeTimer <= 0) {
         this.escapeTimer = 0;
-        this.#loseLevel('Süre doldu! Sude seni odada yakaladı.');
+        this.#loseLevel('Sude odaya girdi ve seni yakaladı!');
       }
     }
 
