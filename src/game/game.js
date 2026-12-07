@@ -589,6 +589,20 @@ export class Game {
         return;
       }
     }
+
+    // Eko, Lily yatağa kaçtığı için tekrar uykuya döndüyse bir sonraki hatada yeniden uyanabilsin
+    if (
+      this.ekoAttacking &&
+      !this.entities.some((e) => e instanceof GrumpyCat && e.awake)
+    ) {
+      this.ekoAttacking = false;
+      this.pendingLoseReason = '';
+      for (const entity of this.entities) {
+        if (entity instanceof CreakyFloor) {
+          entity.triggered = false;
+        }
+      }
+    }
     this.target?.update(dt);
     this.bonus?.update(dt);
 
