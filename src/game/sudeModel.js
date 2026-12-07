@@ -18,9 +18,13 @@ export function drawSude(ctx, sude, options = {}) {
 
   const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
   const idleSprite = assets?.get('sude_idle') ?? null;
+  const holdKey =
+    sude.lilyOutfit === 'natural'
+      ? 'sude_caught_hold_natural'
+      : 'sude_caught_hold';
   const holdSprite =
     mood === 'caught' && sude.caughtHold
-      ? (assets?.get('sude_caught_hold') ?? null)
+      ? (assets?.get(holdKey) ?? assets?.get('sude_caught_hold') ?? null)
       : null;
   const spriteKey =
     mood === 'caught' || mood === 'peek'

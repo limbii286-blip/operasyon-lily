@@ -1879,12 +1879,21 @@ export class Renderer {
           facing,
           mood: 'caught',
           caughtHold: Boolean(state.sudeCaughtHold),
+          lilyOutfit: state.lily.outfit,
           animTime: elapsed,
         },
         { assets: this.assets, renderScale: 1.15 },
       );
 
-      if (state.sudeCaughtHold && !this.assets.get('sude_caught_hold')) {
+      const holdKey =
+        state.lily.outfit === 'natural'
+          ? 'sude_caught_hold_natural'
+          : 'sude_caught_hold';
+      if (
+        state.sudeCaughtHold &&
+        !this.assets.get(holdKey) &&
+        !this.assets.get('sude_caught_hold')
+      ) {
         const heldX = sudeX + facing * 26;
         const heldY = floorY - 72;
         const hasSock = Boolean(
