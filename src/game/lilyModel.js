@@ -28,17 +28,17 @@ export function drawLily(ctx, lily, options = {}) {
   const anchorY = lily.y + lily.h;
 
   let sprite = null;
+  let idleSprite = null;
+  let runSprite = null;
+  let carrySprite = null;
+
   if (state === 'sleep') {
     sprite = assets?.get('lily_sleep') ?? null;
   } else if (lily.outfit !== 'natural') {
-    const isMoving = state === 'run' || state === 'jump' || state === 'fall';
-    const key =
-      isEscaping && isMoving
-        ? 'lily_carry'
-        : isMoving
-          ? 'lily_run'
-          : 'lily_idle';
-    sprite = assets?.get(key) ?? assets?.get('lily_idle') ?? null;
+    idleSprite = assets?.get('lily_idle') ?? null;
+    runSprite = assets?.get('lily_run') ?? null;
+    carrySprite = assets?.get('lily_carry') ?? null;
+    sprite = idleSprite ?? runSprite ?? carrySprite;
   }
 
   if (sprite) {
@@ -53,6 +53,12 @@ export function drawLily(ctx, lily, options = {}) {
       renderScale,
       showShadow,
       showBarkBubble,
+      isEscaping,
+      vx: lily.vx || 0,
+      vy: lily.vy || 0,
+      idleSprite,
+      runSprite,
+      carrySprite,
     });
     return;
   }
@@ -109,7 +115,24 @@ export function drawLily(ctx, lily, options = {}) {
 function drawLilySprite(
   ctx,
   sprite,
-  { anchorX, anchorY, state, t, facing, scaleX, scaleY, renderScale, showShadow, showBarkBubble },
+  {
+    anchorX,
+    anchorY,
+    state,
+    t,
+    facing,
+    scaleX,
+    scaleY,
+    renderScale,
+    showShadow,
+    showBarkBubble,
+    isEscaping = false,
+    vx = 0,
+    vy = 0,
+    idleSprite = null,
+    runSprite = null,
+    carrySprite = null,
+  },
 ) {
   if (showShadow) {
     ctx.save();
@@ -123,40 +146,75 @@ function drawLilySprite(
   }
 
   const isSleep = state === 'sleep';
-  const targetH = isSleep ? 34 : 44;
-  const aspect =
-    sprite.naturalWidth && sprite.naturalHeight
-      ? sprite.naturalWidth / sprite.naturalHeight
-      : 1;
-  const targetW = targetH * aspect;
-
+  let activeSprite = sprite;
   let bounceY = 0;
   let tilt = 0;
-  let breathScaleY = 1;
+  let stretchX = 1;
+  let stretchY = 1;
+  let skewX = 0;
 
-  if (state === 'run') {
-    bounceY = Math.abs(Math.sin(t * 15)) * -3.5;
-    tilt = 0.06;
-  } else if (state === 'jump') {
-    tilt = -0.14;
-  } else if (state === 'fall') {
-    tilt = 0.1;
+  if (isSleep) {
+    stretchY = 1 + Math.sin(t * 2.1) * 0.03;
+  } else if (state === 'run') {
+    if (isEscaping) {
+      activeSprite = carrySprite || runSprite || sprite;
+      const cycle = t * 18;
+      const wave = Math.sin(cycle);
+      bounceY = -Math.abs(wave) * 6.5;
+      tilt = wave * 0.11 + 0.05;
+      stretchX = 1 + wave * 0.08;
+      stretchY = 1 - wave * 0.07;
+      skewX = Math.cos(cycle) * 0.09;
+    } else {
+      const speedRatio = Math.min(1.25, Math.max(0.75, Math.abs(vx) / 230));
+      const cycle = t * 15 * speedRatio;
+      const wave = Math.sin(cycle);
+      activeSprite = wave > -0.25 ? (runSprite || sprite) : (idleSprite || runSprite || sprite);
+      bounceY = wave > 0 ? -wave * 6.2 : Math.abs(wave) * 0.8;
+      tilt = Math.cos(cycle) * 0.095 + 0.04;
+      stretchX = 1 + wave * 0.065;
+      stretchY = 1 - wave * 0.055;
+      skewX = Math.cos(cycle) * 0.075;
+    }
   } else if (state === 'push') {
-    tilt = 0.16;
+    const pushStep = Math.sin(t * 14);
+    activeSprite = pushStep > 0 ? (runSprite || sprite) : (idleSprite || sprite);
+    tilt = 0.17;
+    stretchX = 1 + pushStep * 0.05;
+    stretchY = 1 - pushStep * 0.04;
+  } else if (state === 'jump' || state === 'fall') {
+    activeSprite = isEscaping ? (carrySprite || runSprite || sprite) : (runSprite || idleSprite || sprite);
+    tilt = Math.max(-0.22, Math.min(0.2, (vy / 520) * 0.22));
+    stretchY = 1 + Math.min(0.1, Math.abs(vy) / 4800);
+    stretchX = 1 / stretchY;
   } else if (state === 'bark') {
+    activeSprite = idleSprite || sprite;
     tilt = -0.12;
-  } else if (isSleep) {
-    breathScaleY = 1 + Math.sin(t * 2.1) * 0.03;
+  } else {
+    activeSprite = idleSprite || sprite;
+    const breath = Math.sin(t * 3.2);
+    stretchY = 1 + breath * 0.024;
+    stretchX = 1 - breath * 0.012;
   }
+
+  const targetH = isSleep ? 34 : 44;
+  const aspect =
+    activeSprite.naturalWidth && activeSprite.naturalHeight
+      ? activeSprite.naturalWidth / activeSprite.naturalHeight
+      : 1;
+  const targetW = targetH * aspect;
 
   ctx.save();
   ctx.translate(anchorX, anchorY + bounceY);
   ctx.scale(facing * scaleX, scaleY);
 
   ctx.save();
-  ctx.scale(1, breathScaleY);
+  ctx.scale(stretchX, stretchY);
+  if (skewX !== 0) {
+    ctx.transform(1, 0, skewX, 1, 0, 0);
+  }
   ctx.rotate(tilt);
-  ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+  ctx.drawImage(activeSprite, -targetW / 2, -targetH, targetW, targetH);
   ctx.restore();
 
   if (isSleep) {

@@ -16,15 +16,17 @@ export function drawSude(ctx, sude, options = {}) {
   const facing = sude.facing === -1 ? -1 : 1;
   const t = sude.animTime || 0;
 
+  const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
+  const idleSprite = assets?.get('sude_idle') ?? null;
   const spriteKey =
     mood === 'caught' || mood === 'peek'
       ? 'sude_caught'
-      : mood === 'walk' || mood === 'check' || mood === 'home'
+      : isWalkingMood
         ? 'sude_walk'
         : 'sude_idle';
-  const sprite = assets?.get(spriteKey) ?? assets?.get('sude_idle');
+  const sprite = assets?.get(spriteKey) ?? idleSprite;
   if (sprite) {
-    drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale });
+    drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleSprite });
     return;
   }
 
@@ -52,21 +54,87 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.restore();
 }
 
-function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale }) {
-  drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
-
+function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleSprite = null }) {
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const isCaught = mood === 'caught' || mood === 'peek';
 
-  let bobY = 0;
-  let tilt = 0;
-  let sy = 1;
+  const stepSpeed = sude.urgent ? 10.5 : 7.8;
+  const cycle = t * stepSpeed;
+  const strideWave = Math.sin(cycle);
 
   if (isWalking) {
-    bobY = -Math.abs(Math.sin(t * 8)) * 4.5 * renderScale;
-    tilt = Math.sin(t * 8) * 0.045;
-    sy = 1 + Math.sin(t * 16) * 0.015;
-  } else if (isCaught) {
+    drawContactShadow(
+      ctx,
+      sude.x,
+      sude.y + 1,
+      (25 + Math.abs(strideWave) * 7) * renderScale,
+      6.2 * renderScale,
+      0,
+    );
+  } else {
+    drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
+  }
+
+  const targetH = 128;
+
+  if (isWalking) {
+    // Adım (sude_walk) ve geçiş (sude_idle) kareleri arasında doğal geçiş
+    const activeSprite = Math.abs(strideWave) > 0.36 ? sprite : idleSprite || sprite;
+    const natW = activeSprite.naturalWidth || 200;
+    const natH = activeSprite.naturalHeight || 480;
+    const targetW = targetH * (natW / natH);
+    const bobY = (Math.abs(strideWave) * 1.4 - (1 - Math.abs(strideWave)) * 5.2) * renderScale;
+
+    ctx.save();
+    ctx.translate(sude.x, sude.y + bobY);
+    ctx.scale(facing * renderScale, renderScale);
+
+    // Alt gövde (bel -> terlikler, 4% bel örtüşmesi ile dikişsiz)
+    ctx.save();
+    ctx.transform(1, 0, strideWave * 0.045, 1, 0, 0);
+    ctx.rotate(strideWave * 0.028);
+    ctx.drawImage(
+      activeSprite,
+      0,
+      natH * 0.48,
+      natW,
+      natH * 0.52,
+      -targetW / 2,
+      -targetH * 0.52,
+      targetW,
+      targetH * 0.52,
+    );
+    ctx.restore();
+
+    // Üst gövde (baş, dalgalı saç, omuz & kollar — gecikmeli salınım)
+    const upperLagY = -Math.abs(Math.cos(cycle - 0.35)) * 1.4;
+    ctx.save();
+    ctx.translate(0, upperLagY);
+    ctx.rotate(-strideWave * 0.022 + 0.032);
+    ctx.drawImage(
+      activeSprite,
+      0,
+      0,
+      natW,
+      natH * 0.52,
+      -targetW / 2,
+      -targetH,
+      targetW,
+      targetH * 0.52,
+    );
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(0, -14);
+    drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  let tilt = 0;
+  let sy = 1;
+  if (isCaught) {
     tilt = Math.sin(t * 6) * 0.02;
   } else {
     sy = 1 + Math.sin(t * 2.6) * 0.012;
@@ -75,12 +143,11 @@ function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale }) {
     }
   }
 
-  const targetH = 128;
   const aspect = sprite.naturalWidth && sprite.naturalHeight ? sprite.naturalWidth / sprite.naturalHeight : 0.45;
   const targetW = targetH * aspect;
 
   ctx.save();
-  ctx.translate(sude.x, sude.y + bobY);
+  ctx.translate(sude.x, sude.y);
   ctx.scale(facing * renderScale, renderScale);
 
   ctx.save();
