@@ -8,10 +8,10 @@ import { COLORS, EKO_COLORS } from './constants.js';
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('./entities.js').GrumpyCat} cat
- * @param {{ assets?: import('./assets.js').AssetManager, elapsed?: number }} [options]
+ * @param {{ assets?: import('./assets.js').AssetManager, elapsed?: number, showShadow?: boolean }} [options]
  */
 export function drawEko(ctx, cat, options = {}) {
-  const { assets = null, elapsed = 0 } = options;
+  const { assets = null, elapsed = 0, showShadow = true } = options;
 
   const sprite = assets?.get('grumpy_cat');
   if (sprite) {
@@ -28,10 +28,12 @@ export function drawEko(ctx, cat, options = {}) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  ctx.fillStyle = COLORS.shadow;
-  ctx.beginPath();
-  ctx.ellipse(0, 1, 25, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (showShadow) {
+    ctx.fillStyle = COLORS.shadow;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 25, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (!cat.awake) {
     drawEkoSleep(ctx, breath, elapsed);

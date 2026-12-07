@@ -1,4 +1,5 @@
 import { COLORS, SUDE_COLORS } from './constants.js';
+import { drawContactShadow } from './depth25d.js';
 
 /**
  * Sude karakterini (doğal insan oranları, omuzlardan dökülen katmanlı dalgalı kestane saçlar,
@@ -27,12 +28,7 @@ export function drawSude(ctx, sude, options = {}) {
     return;
   }
 
-  ctx.save();
-  ctx.fillStyle = COLORS.shadow;
-  ctx.beginPath();
-  ctx.ellipse(sude.x, sude.y + 1, 24 * renderScale, 5.5 * renderScale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
 
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const breath = isWalking
@@ -57,12 +53,7 @@ export function drawSude(ctx, sude, options = {}) {
 }
 
 function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale }) {
-  ctx.save();
-  ctx.fillStyle = COLORS.shadow;
-  ctx.beginPath();
-  ctx.ellipse(sude.x, sude.y + 1, 24 * renderScale, 5.5 * renderScale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
 
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const isCaught = mood === 'caught' || mood === 'peek';

@@ -1,10 +1,16 @@
 import { COLORS, GAME_STATES, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import {
+  drawBox25D,
+  drawContactShadow,
+  drawCylinder25D,
+  findSurfaceBelow,
+} from './depth25d.js';
 import { drawEko } from './ekoModel.js';
 import { drawLily } from './lilyModel.js';
 import { drawSude } from './sudeModel.js';
 
 /**
- * Cozy 2D illüstrasyon çizicisi.
+ * 2.5D Cozy Diorama illüstrasyon çizicisi.
  * Mantıksal 960x540 dünyasını devicePixelRatio ile keskin biçimde ölçekler.
  * Tüm varlıklar için önce `assets.get(key)` kontrolü yapar (sprite-ready).
  */
@@ -18,6 +24,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d');
     this.assets = assets;
     this.dpr = 1;
+    this.camParallax = 0;
     this.resize();
   }
 
@@ -53,45 +60,71 @@ export class Renderer {
    */
   render(state) {
     const ctx = this.ctx;
+    const targetParallax = state.lily
+      ? (state.lily.x + state.lily.w / 2) / WORLD_WIDTH - 0.5
+      : 0;
+    this.camParallax += (targetParallax - this.camParallax) * 0.08;
+    const vpX = WORLD_WIDTH / 2 + this.camParallax * 120;
+    const platforms = state.platforms || [];
+    const entities = state.entities || [];
+    const elapsed = state.elapsed || 0;
+
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    this.#drawBackground(ctx, state.roomTheme || 'kitchen', state.elapsed || 0);
-    this.#drawPlatforms(ctx, state.platforms || []);
+    this.#drawBackground(ctx, state.roomTheme || 'kitchen', elapsed, vpX);
+    this.#drawPlatforms(ctx, platforms, vpX, state.roomTheme || 'kitchen');
 
     if (state.bed) {
-      this.#drawBed(ctx, state.bed, state.state === GAME_STATES.ESCAPE, state.elapsed || 0);
+      this.#drawBed(ctx, state.bed, state.state === GAME_STATES.ESCAPE, elapsed);
     }
 
-    for (const entity of state.entities || []) {
-      this.#drawEntity(ctx, entity, state.elapsed || 0);
+    for (const entity of entities) {
+      this.#drawEntity(ctx, entity, elapsed, vpX, platforms, entities);
     }
 
     if (state.bonus && !state.bonus.collected) {
-      this.#drawLoot(ctx, state.bonus, state.elapsed || 0);
+      this.#drawLoot(ctx, state.bonus, elapsed);
     }
     if (state.target && !state.target.collected) {
-      this.#drawLoot(ctx, state.target, state.elapsed || 0);
+      this.#drawLoot(ctx, state.target, elapsed);
     }
 
     this.#drawBarkWaves(ctx, state.barkWaves || []);
     this.#drawParticles(ctx, state.particles || []);
 
     if (state.lily) {
+      const shadowY = findSurfaceBelow(
+        state.lily.x,
+        state.lily.w,
+        state.lily.y + state.lily.h,
+        platforms,
+        entities,
+      );
+      drawContactShadow(
+        ctx,
+        state.lily.x + state.lily.w / 2,
+        shadowY,
+        state.lily.animState === 'sleep' ? 27 : 22,
+        5.2,
+        shadowY - (state.lily.y + state.lily.h),
+      );
       drawLily(ctx, state.lily, {
         assets: this.assets,
         renderScale: 1.15,
+        showShadow: false,
       });
     }
 
     this.#drawSudeInScene(ctx, state);
+    this.#drawForegroundParallax(ctx, elapsed);
 
     if (state.state === GAME_STATES.ESCAPE) {
       this.#drawEscapeVignette(
         ctx,
-        state.elapsed || 0,
+        elapsed,
         state.escapeTimer ?? 10,
       );
     }
@@ -99,7 +132,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  #drawBackground(ctx, roomTheme, elapsed) {
+  #drawBackground(ctx, roomTheme, elapsed, vpX) {
     const bgKey =
       roomTheme === 'living_room'
         ? 'bg_living_room'
@@ -112,21 +145,21 @@ export class Renderer {
       return;
     }
 
-    // Sıcak krem duvar
-    ctx.fillStyle = COLORS.cream;
+    const wallShift = -this.camParallax * 12;
+    const farShift = -this.camParallax * 26;
+
+    // Sıcak krem arka duvar gradyanı
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 442);
+    wallGrad.addColorStop(0, '#f3e7d4');
+    wallGrad.addColorStop(0.22, COLORS.cream);
+    wallGrad.addColorStop(1, '#f4e6d0');
+    ctx.fillStyle = wallGrad;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    // Alt lambri
-    ctx.fillStyle = COLORS.beige;
-    ctx.fillRect(0, WORLD_HEIGHT - 160, WORLD_WIDTH, 86);
-    ctx.strokeStyle = 'rgba(74, 53, 37, 0.14)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, WORLD_HEIGHT - 160);
-    ctx.lineTo(WORLD_WIDTH, WORLD_HEIGHT - 160);
-    ctx.stroke();
+    // Oda temasına özel arka duvar detayları (hafif paralaks ile)
+    ctx.save();
+    ctx.translate(wallShift, 0);
 
-    // Oda temasına özel duvar detayları
     if (roomTheme === 'kitchen') {
       ctx.fillStyle = '#eaf2f5';
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.14)';
@@ -144,13 +177,24 @@ export class Renderer {
       ctx.lineTo(940, 285);
       ctx.stroke();
     } else if (roomTheme === 'living_room') {
-      // Salon duvar çerçevesi ve sıcak halı şeridi
-      ctx.fillStyle = '#fff9ee';
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3;
-      this.#roundRect(ctx, 430, 74, 110, 78, 8);
+      ctx.fillStyle = 'rgba(58, 38, 24, 0.16)';
+      this.#roundRect(ctx, 435, 79, 110, 78, 8);
       ctx.fill();
-      ctx.stroke();
+
+      drawBox25D(ctx, {
+        x: 430,
+        y: 74,
+        w: 110,
+        h: 78,
+        depth: 6,
+        vpX,
+        topColor: '#fffdf7',
+        frontColor: '#fff9ee',
+        sideColor: '#dfd1bc',
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+        radius: 8,
+      });
 
       ctx.fillStyle = COLORS.sage;
       ctx.beginPath();
@@ -160,31 +204,36 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(465, 98, 9, 0, Math.PI * 2);
       ctx.fill();
-
-      // Zemin halısı
-      ctx.fillStyle = 'rgba(143, 184, 202, 0.28)';
-      ctx.fillRect(210, WORLD_HEIGHT - 74, 480, 12);
     } else if (roomTheme === 'bedroom') {
-      // Yatak odası ay-yıldız tablosu ve sıcak halı
-      ctx.fillStyle = '#2f3d56';
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3;
-      this.#roundRect(ctx, 455, 76, 86, 86, 10);
+      ctx.fillStyle = 'rgba(58, 38, 24, 0.16)';
+      this.#roundRect(ctx, 460, 81, 86, 86, 10);
       ctx.fill();
-      ctx.stroke();
+
+      drawBox25D(ctx, {
+        x: 455,
+        y: 76,
+        w: 86,
+        h: 86,
+        depth: 6,
+        vpX,
+        topColor: '#485a7a',
+        frontColor: '#2f3d56',
+        sideColor: '#232e42',
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+        radius: 10,
+      });
 
       ctx.fillStyle = COLORS.warmYellow;
       ctx.beginPath();
       ctx.arc(495, 115, 16, 0.4, Math.PI * 1.6);
       ctx.fill();
-
-      ctx.fillStyle = 'rgba(217, 115, 82, 0.22)';
-      ctx.fillRect(155, WORLD_HEIGHT - 74, 540, 12);
     } else if (roomTheme === 'balcony') {
-      // Balkon gökyüzü arka planı, bulutlar ve ahşap korkuluk
       ctx.fillStyle = '#d9ecf4';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
 
+      ctx.save();
+      ctx.translate(farShift - wallShift, 0);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.beginPath();
       ctx.arc(210, 95, 26, 0, Math.PI * 2);
@@ -194,22 +243,21 @@ export class Renderer {
       ctx.arc(670, 110, 30, 0, Math.PI * 2);
       ctx.arc(700, 118, 22, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Korkuluk yatay & dikey çıtalar
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.24)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(0, 330);
-      ctx.lineTo(WORLD_WIDTH, 330);
+      ctx.moveTo(-30, 330);
+      ctx.lineTo(WORLD_WIDTH + 30, 330);
       for (let rx = 40; rx < WORLD_WIDTH; rx += 70) {
         ctx.moveTo(rx, 330);
         ctx.lineTo(rx, WORLD_HEIGHT - 74);
       }
       ctx.stroke();
     } else if (roomTheme === 'bathroom') {
-      // Banyo pastel nane-mavi fayanslar ve yuvarlak ayna
       ctx.fillStyle = '#e5f1ef';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.1)';
       ctx.lineWidth = 1.5;
       for (let bx = 0; bx < WORLD_WIDTH; bx += 48) {
@@ -220,12 +268,17 @@ export class Renderer {
       }
       for (let by = 220; by < WORLD_HEIGHT - 74; by += 36) {
         ctx.beginPath();
-        ctx.moveTo(0, by);
-        ctx.lineTo(WORLD_WIDTH, by);
+        ctx.moveTo(-30, by);
+        ctx.lineTo(WORLD_WIDTH + 30, by);
         ctx.stroke();
       }
 
-      // Yuvarlak ayna
+      // 3D kenarlı yuvarlak ayna
+      ctx.fillStyle = 'rgba(58, 38, 24, 0.16)';
+      ctx.beginPath();
+      ctx.arc(799, 134, 43, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = '#d9ecf4';
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 3.5;
@@ -233,27 +286,48 @@ export class Renderer {
       ctx.arc(795, 130, 42, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-    } else if (roomTheme === 'study') {
-      // Çalışma odası renkli kitaplık sırtları
-      ctx.fillStyle = '#f9efe0';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
-      const bookColors = ['#d97352', '#8fb8ca', '#9ab892', '#f4d37e', '#c88d55'];
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = bookColors[i % bookColors.length];
-        this.#roundRect(ctx, 430 + i * 18, 96, 15, 46, 3);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.fillStyle = COLORS.wood;
-      this.#roundRect(ctx, 420, 142, 128, 12, 5);
-      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(795, 130, 34, Math.PI * 1.1, Math.PI * 1.55);
       ctx.stroke();
+    } else if (roomTheme === 'study') {
+      ctx.fillStyle = '#f9efe0';
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
+      const bookColors = ['#d97352', '#8fb8ca', '#9ab892', '#f4d37e', '#c88d55'];
+      for (let i = 0; i < 6; i++) {
+        drawBox25D(ctx, {
+          x: 430 + i * 18,
+          y: 96,
+          w: 15,
+          h: 46,
+          depth: 8,
+          vpX,
+          topColor: '#fff5e4',
+          frontColor: bookColors[i % bookColors.length],
+          sideColor: '#6d503a',
+          outline: COLORS.outline,
+          lineWidth: 1.8,
+          radius: 3,
+        });
+      }
+      drawBox25D(ctx, {
+        x: 420,
+        y: 142,
+        w: 128,
+        h: 12,
+        depth: 12,
+        vpX,
+        topColor: '#dcb07e',
+        frontColor: COLORS.wood,
+        sideColor: COLORS.woodDark,
+        outline: COLORS.outline,
+        lineWidth: 2.2,
+        radius: 5,
+      });
     } else if (roomTheme === 'laundry') {
-      // Çamaşır odası ip ve asılı çoraplar
       ctx.fillStyle = '#eef4f7';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -267,36 +341,49 @@ export class Renderer {
         ctx.stroke();
       }
     } else if (roomTheme === 'pantry') {
-      // Kiler sıcak ahşap raflar & kavanozlar
       ctx.fillStyle = '#f8eedf';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
-      ctx.fillStyle = COLORS.wood;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-      this.#roundRect(ctx, 430, 118, 150, 12, 5);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
+      drawBox25D(ctx, {
+        x: 430,
+        y: 118,
+        w: 150,
+        h: 12,
+        depth: 12,
+        vpX,
+        topColor: '#dcb07e',
+        frontColor: COLORS.wood,
+        sideColor: COLORS.woodDark,
+        outline: COLORS.outline,
+        lineWidth: 2.4,
+        radius: 5,
+      });
       for (let jx = 448; jx <= 545; jx += 34) {
-        ctx.fillStyle = '#fff9ee';
-        this.#roundRect(ctx, jx, 86, 22, 32, 5);
-        ctx.fill();
-        ctx.stroke();
+        drawCylinder25D(ctx, {
+          x: jx,
+          y: 86,
+          w: 22,
+          h: 32,
+          depth: 7,
+          topColor: '#ffffff',
+          frontColor: '#fff9ee',
+          sideShadowColor: '#e2d4be',
+          outline: COLORS.outline,
+          lineWidth: 2,
+        });
       }
     } else if (roomTheme === 'attic') {
-      // Tavan arası üçgen çatı kirişi & loş sıcak ton
       ctx.fillStyle = '#efe0cb';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
-      ctx.strokeStyle = 'rgba(74, 53, 37, 0.22)';
-      ctx.lineWidth = 12;
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.24)';
+      ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(0, 140);
       ctx.lineTo(WORLD_WIDTH / 2, 0);
       ctx.lineTo(WORLD_WIDTH, 140);
       ctx.stroke();
     } else if (roomTheme === 'grand_hall') {
-      // Büyük final salonu: parti bayrakları ve sıcak ışık
       ctx.fillStyle = '#fdf3e3';
-      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.fillRect(-30, 0, WORLD_WIDTH + 60, WORLD_HEIGHT - 74);
       const flagCols = [COLORS.terracotta, COLORS.softBlue, COLORS.warmYellow, COLORS.sage];
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 2;
@@ -313,16 +400,49 @@ export class Renderer {
       }
     }
 
-    // Cozy pencere
+    // Alt lambri (arka duvar yüzeyi)
+    ctx.fillStyle = COLORS.beige;
+    ctx.fillRect(-30, WORLD_HEIGHT - 166, WORLD_WIDTH + 60, 68);
+    ctx.strokeStyle = 'rgba(74, 53, 37, 0.16)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-30, WORLD_HEIGHT - 166);
+    ctx.lineTo(WORLD_WIDTH + 30, WORLD_HEIGHT - 166);
+    ctx.stroke();
+
+    // Girintili 3D Cozy pencere
     const winX = 110;
     const winY = 66;
     const winW = 155;
     const winH = 142;
+
+    // Pencere gölgesi
+    ctx.fillStyle = 'rgba(58, 38, 24, 0.14)';
+    this.#roundRect(ctx, winX + 6, winY + 7, winW, winH, 12);
+    ctx.fill();
+
+    // Pencere gökyüzü + dış bulut paralaksı
+    ctx.save();
+    this.#roundRect(ctx, winX, winY, winW, winH, 12);
+    ctx.clip();
     ctx.fillStyle = '#d9ecf4';
+    ctx.fillRect(winX, winY, winW, winH);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.beginPath();
+    ctx.arc(winX + 55 + farShift * 0.5, winY + 46, 18, 0, Math.PI * 2);
+    ctx.arc(winX + 76 + farShift * 0.5, winY + 42, 22, 0, Math.PI * 2);
+    ctx.arc(winX + 100 + farShift * 0.5, winY + 48, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pencere içi derinlik yanakları (duvar kalınlığı)
+    ctx.fillStyle = 'rgba(74, 53, 37, 0.12)';
+    ctx.fillRect(winX, winY, winW, 10);
+    ctx.fillRect(winX, winY, 9, winH);
+    ctx.restore();
+
     ctx.strokeStyle = COLORS.outline;
     ctx.lineWidth = 3.5;
     this.#roundRect(ctx, winX, winY, winW, winH, 12);
-    ctx.fill();
     ctx.stroke();
 
     // Perde detayları
@@ -353,16 +473,42 @@ export class Renderer {
     ctx.lineTo(winX + winW, winY + winH / 2);
     ctx.stroke();
 
-    // Dekoratif duvar rafı ve saksı bitki
-    ctx.fillStyle = COLORS.wood;
-    ctx.strokeStyle = COLORS.outline;
-    ctx.lineWidth = 2.8;
-    this.#roundRect(ctx, 390, 128, 145, 14, 6);
-    ctx.fill();
-    ctx.stroke();
+    // Çıkıntılı 3D pencere denizliği
+    drawBox25D(ctx, {
+      x: winX - 8,
+      y: winY + winH - 2,
+      w: winW + 16,
+      h: 10,
+      depth: 10,
+      vpX,
+      topColor: '#fffcf5',
+      frontColor: '#f3e4cd',
+      sideColor: '#d5c1a4',
+      outline: COLORS.outline,
+      lineWidth: 2.4,
+      radius: 4,
+    });
+
+    // 2.5D Dekoratif duvar rafı ve saksı bitki
+    drawBox25D(ctx, {
+      x: 390,
+      y: 128,
+      w: 145,
+      h: 13,
+      depth: 12,
+      vpX,
+      topColor: '#deb280',
+      frontColor: COLORS.wood,
+      sideColor: COLORS.woodDark,
+      outline: COLORS.outline,
+      lineWidth: 2.6,
+      radius: 5,
+    });
 
     // Saksı
     ctx.fillStyle = COLORS.terracotta;
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(415, 102);
     ctx.lineTo(445, 102);
@@ -381,96 +527,280 @@ export class Renderer {
     ctx.fill();
     ctx.stroke();
 
-    // Kavanoz
-    ctx.fillStyle = '#fff9ee';
-    this.#roundRect(ctx, 478, 96, 26, 32, 6);
-    ctx.fill();
-    ctx.stroke();
+    // 3D Kavanoz
+    drawCylinder25D(ctx, {
+      x: 478,
+      y: 96,
+      w: 26,
+      h: 32,
+      depth: 8,
+      topColor: '#ffffff',
+      frontColor: '#fff9ee',
+      sideShadowColor: '#e4d6c0',
+      outline: COLORS.outline,
+      lineWidth: 2.4,
+    });
     ctx.fillStyle = COLORS.woodDark;
     this.#roundRect(ctx, 476, 91, 30, 7, 3);
     ctx.fill();
     ctx.stroke();
 
-    // Pencereden süzülen eğik gün ışığı huzmeleri
+    ctx.restore(); // wallShift sonu
+
+    // 2.5D Oda Yan Duvarları (perspektif kutu derinliği)
+    this.#drawRoomSideWalls(ctx, roomTheme);
+
+    // Tavan kartonpiyer & üst gölge
+    const ceilGrad = ctx.createLinearGradient(0, 0, 0, 20);
+    ceilGrad.addColorStop(0, 'rgba(74, 53, 37, 0.16)');
+    ceilGrad.addColorStop(1, 'rgba(74, 53, 37, 0)');
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(0, 0, WORLD_WIDTH, 20);
+
+    // Pencereden 3D zemine düşen eğik gün ışığı huzmesi
     ctx.fillStyle = COLORS.sunlight;
     ctx.beginPath();
-    ctx.moveTo(winX + 12, winY + 12);
-    ctx.lineTo(winX + winW - 12, winY + 12);
-    ctx.lineTo(winX + winW + 175, WORLD_HEIGHT - 74);
-    ctx.lineTo(winX + 120, WORLD_HEIGHT - 74);
+    ctx.moveTo(winX + 12 + wallShift, winY + 12);
+    ctx.lineTo(winX + winW - 12 + wallShift, winY + 12);
+    ctx.lineTo(winX + winW + 175 + wallShift, 466);
+    ctx.lineTo(winX + 120 + wallShift, 466);
     ctx.closePath();
     ctx.fill();
 
     // Işık içinde süzülen minik toz zerreleri
-    ctx.fillStyle = 'rgba(255, 250, 232, 0.7)';
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.72)';
     for (let i = 0; i < 6; i++) {
-      const mx = 210 + i * 38 + Math.sin(elapsed * 0.9 + i) * 10;
-      const my = 140 + ((i * 53 + elapsed * 12) % 270);
+      const mx = 210 + i * 38 + Math.sin(elapsed * 0.9 + i) * 10 + wallShift * 0.6;
+      const my = 140 + ((i * 53 + elapsed * 12) % 290);
       ctx.beginPath();
       ctx.arc(mx, my, 2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  #drawPlatforms(ctx, platforms) {
+  #drawRoomSideWalls(ctx, roomTheme) {
+    const backFloorY = 440;
+    const frontFloorY = 466;
+    const wallW = 26;
+    const wallShade =
+      roomTheme === 'bathroom'
+        ? '#cfe2de'
+        : roomTheme === 'balcony'
+          ? '#c4dce8'
+          : '#e7d5bc';
+    const wainscotShade = '#d4be9f';
+
+    // Sol yan duvar
+    ctx.save();
+    ctx.fillStyle = wallShade;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(wallW, 12);
+    ctx.lineTo(wallW, backFloorY);
+    ctx.lineTo(0, frontFloorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = wainscotShade;
+    ctx.beginPath();
+    ctx.moveTo(0, 372);
+    ctx.lineTo(wallW, 374);
+    ctx.lineTo(wallW, backFloorY);
+    ctx.lineTo(0, frontFloorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(74, 53, 37, 0.18)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wallW, 12);
+    ctx.lineTo(wallW, backFloorY);
+    ctx.lineTo(0, frontFloorY);
+    ctx.stroke();
+
+    // Sağ yan duvar
+    ctx.fillStyle = wallShade;
+    ctx.beginPath();
+    ctx.moveTo(WORLD_WIDTH, 0);
+    ctx.lineTo(WORLD_WIDTH - wallW, 12);
+    ctx.lineTo(WORLD_WIDTH - wallW, backFloorY);
+    ctx.lineTo(WORLD_WIDTH, frontFloorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = wainscotShade;
+    ctx.beginPath();
+    ctx.moveTo(WORLD_WIDTH, 372);
+    ctx.lineTo(WORLD_WIDTH - wallW, 374);
+    ctx.lineTo(WORLD_WIDTH - wallW, backFloorY);
+    ctx.lineTo(WORLD_WIDTH, frontFloorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(WORLD_WIDTH - wallW, 12);
+    ctx.lineTo(WORLD_WIDTH - wallW, backFloorY);
+    ctx.lineTo(WORLD_WIDTH, frontFloorY);
+    ctx.stroke();
+
+    // Arka duvar süpürgelik şeridi
+    ctx.fillStyle = '#dec9aa';
+    ctx.fillRect(wallW, backFloorY - 9, WORLD_WIDTH - wallW * 2, 9);
+    ctx.strokeStyle = 'rgba(74, 53, 37, 0.18)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(wallW, backFloorY - 9);
+    ctx.lineTo(WORLD_WIDTH - wallW, backFloorY - 9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  #drawPlatforms(ctx, platforms, vpX, roomTheme = 'kitchen') {
     for (const p of platforms) {
       if (p.kind === 'floor') {
-        ctx.fillStyle = COLORS.wood;
-        ctx.fillRect(p.x, p.y, p.w, p.h);
+        const backY = 440;
+        const frontY = p.y; // 466
 
-        ctx.strokeStyle = 'rgba(74, 53, 37, 0.18)';
-        ctx.lineWidth = 2;
-        for (let px = 80; px < WORLD_WIDTH; px += 120) {
+        // 2.5D geriye doğru giden yürünebilir ahşap zemin düzlemi
+        const floorPlaneGrad = ctx.createLinearGradient(0, backY, 0, frontY);
+        floorPlaneGrad.addColorStop(0, '#c69362');
+        floorPlaneGrad.addColorStop(1, '#dcab79');
+        ctx.fillStyle = floorPlaneGrad;
+        ctx.fillRect(0, backY, WORLD_WIDTH, frontY - backY);
+
+        // Arka duvar-zemin birleşim ortam gölgesi
+        const wallAo = ctx.createLinearGradient(0, backY, 0, backY + 12);
+        wallAo.addColorStop(0, 'rgba(58, 38, 24, 0.22)');
+        wallAo.addColorStop(1, 'rgba(58, 38, 24, 0)');
+        ctx.fillStyle = wallAo;
+        ctx.fillRect(0, backY, WORLD_WIDTH, 12);
+
+        // Kaçış noktasına yönelen perspektif parke çizgileri
+        ctx.strokeStyle = 'rgba(74, 53, 37, 0.22)';
+        ctx.lineWidth = 1.8;
+        for (let px = -60; px <= WORLD_WIDTH + 60; px += 90) {
+          const backPx = vpX + (px - vpX) * 0.86;
           ctx.beginPath();
-          ctx.moveTo(px, p.y);
-          ctx.lineTo(px, p.y + p.h);
+          ctx.moveTo(backPx, backY);
+          ctx.lineTo(px, frontY);
           ctx.stroke();
         }
 
-        ctx.strokeStyle = COLORS.outline;
-        ctx.lineWidth = 4;
+        // Salon ve Yatak Odası için zemin düzlemine oturan 2.5D perspektif halı
+        if (roomTheme === 'living_room' || roomTheme === 'bedroom') {
+          const rugFill =
+            roomTheme === 'living_room'
+              ? 'rgba(143, 184, 202, 0.48)'
+              : 'rgba(217, 115, 82, 0.36)';
+          const rLeft = roomTheme === 'living_room' ? 210 : 155;
+          const rRight = roomTheme === 'living_room' ? 690 : 695;
+          ctx.fillStyle = rugFill;
+          ctx.strokeStyle = 'rgba(74, 53, 37, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(rLeft + 18, 444);
+          ctx.lineTo(rRight - 18, 444);
+          ctx.lineTo(rRight, 463);
+          ctx.lineTo(rLeft, 463);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Ön kesit ahşap zemin kalınlığı (466 -> 540)
+        const frontEdgeGrad = ctx.createLinearGradient(0, frontY, 0, frontY + p.h);
+        frontEdgeGrad.addColorStop(0, COLORS.wood);
+        frontEdgeGrad.addColorStop(1, '#a97449');
+        ctx.fillStyle = frontEdgeGrad;
+        ctx.fillRect(p.x, frontY, p.w, p.h);
+
+        ctx.strokeStyle = 'rgba(74, 53, 37, 0.2)';
+        ctx.lineWidth = 2;
+        for (let px = 30; px < WORLD_WIDTH; px += 90) {
+          ctx.beginPath();
+          ctx.moveTo(px, frontY);
+          ctx.lineTo(px, frontY + p.h);
+          ctx.stroke();
+        }
+
+        // Ön kenar üst ışık çizgisi & dış çizgi
+        ctx.strokeStyle = 'rgba(255, 250, 236, 0.42)';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.w, p.y);
+        ctx.moveTo(p.x, frontY + 2);
+        ctx.lineTo(p.x + p.w, frontY + 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, frontY);
+        ctx.lineTo(p.x + p.w, frontY);
         ctx.stroke();
         continue;
       }
 
       if (p.oneWay) {
-        ctx.fillStyle = COLORS.shadow;
-        this.#roundRect(ctx, p.x + 4, p.y + 6, p.w, p.h, 8);
+        // Duvar gölgesi & 3D ahşap raf dirsekleri
+        ctx.fillStyle = 'rgba(58, 38, 24, 0.16)';
+        this.#roundRect(ctx, p.x + 6, p.y + 8, p.w, p.h, 8);
         ctx.fill();
 
-        ctx.fillStyle = COLORS.woodDark;
-        ctx.strokeStyle = COLORS.outline;
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(p.x + 18, p.y + p.h - 2, 10, 14);
-        ctx.strokeRect(p.x + 18, p.y + p.h - 2, 10, 14);
-        ctx.fillRect(p.x + p.w - 28, p.y + p.h - 2, 10, 14);
-        ctx.strokeRect(p.x + p.w - 28, p.y + p.h - 2, 10, 14);
+        for (const bx of [p.x + 18, p.x + p.w - 28]) {
+          drawBox25D(ctx, {
+            x: bx,
+            y: p.y + p.h - 2,
+            w: 10,
+            h: 14,
+            depth: 10,
+            vpX,
+            topColor: COLORS.wood,
+            frontColor: COLORS.woodDark,
+            sideColor: '#6d4b31',
+            outline: COLORS.outline,
+            lineWidth: 2.2,
+            radius: 2,
+          });
+        }
 
-        ctx.fillStyle = COLORS.wood;
-        ctx.strokeStyle = COLORS.outline;
-        ctx.lineWidth = 3;
-        this.#roundRect(ctx, p.x, p.y, p.w, p.h, 8);
-        ctx.fill();
-        ctx.stroke();
+        drawBox25D(ctx, {
+          x: p.x,
+          y: p.y,
+          w: p.w,
+          h: p.h,
+          depth: 16,
+          vpX,
+          topColor: '#e2b684',
+          frontColor: COLORS.wood,
+          frontBottomColor: '#b98352',
+          sideColor: COLORS.woodDark,
+          outline: COLORS.outline,
+          lineWidth: 2.8,
+          radius: 7,
+        });
         continue;
       }
 
-      // Katı mutfak tezgahı + dolap kapakları
-      ctx.fillStyle = COLORS.shadow;
-      this.#roundRect(ctx, p.x + 6, p.y + 6, p.w, p.h, 10);
-      ctx.fill();
+      // Katı 2.5D mutfak tezgahı + gömme dolap kapakları
+      drawContactShadow(ctx, p.x + p.w / 2, p.y + p.h, p.w * 0.52, 6.5, 0);
 
-      ctx.fillStyle = COLORS.beige;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3.5;
-      this.#roundRect(ctx, p.x, p.y, p.w, p.h, 10);
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: p.x,
+        y: p.y + 8,
+        w: p.w,
+        h: p.h - 8,
+        depth: 24,
+        vpX,
+        topColor: '#efe2ce',
+        frontColor: COLORS.beige,
+        frontBottomColor: '#dac5a9',
+        sideColor: '#c9b294',
+        outline: COLORS.outline,
+        lineWidth: 3,
+        radius: 8,
+      });
 
-      // Dolap kapak çizgileri ve kulplar
+      // Gömme dolap kapak çerçeveleri ve 3D kulplar
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.25)';
       ctx.lineWidth = 2;
       const doorW = (p.w - 30) / 2;
@@ -479,19 +809,32 @@ export class Renderer {
       this.#roundRect(ctx, p.x + 20 + doorW, p.y + 32, doorW, p.h - 44, 6);
       ctx.stroke();
 
-      ctx.fillStyle = COLORS.woodDark;
-      ctx.beginPath();
-      ctx.arc(p.x + doorW, p.y + 58, 4, 0, Math.PI * 2);
-      ctx.arc(p.x + 30 + doorW, p.y + 58, 4, 0, Math.PI * 2);
-      ctx.fill();
+      for (const kx of [p.x + doorW, p.x + 30 + doorW]) {
+        ctx.fillStyle = COLORS.woodDark;
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(kx, p.y + 58, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
-      // Üst ahşap tezgah tablası
-      ctx.fillStyle = COLORS.wood;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3.5;
-      this.#roundRect(ctx, p.x - 4, p.y, p.w + 8, 22, 8);
-      ctx.fill();
-      ctx.stroke();
+      // Üst çıkıntılı 3D ahşap tezgah tablası
+      drawBox25D(ctx, {
+        x: p.x - 4,
+        y: p.y,
+        w: p.w + 8,
+        h: 20,
+        depth: 28,
+        vpX,
+        topColor: '#e7bd8c',
+        frontColor: COLORS.wood,
+        frontBottomColor: '#b57e4d',
+        sideColor: COLORS.woodDark,
+        outline: COLORS.outline,
+        lineWidth: 3.2,
+        radius: 7,
+      });
     }
   }
 
@@ -501,28 +844,37 @@ export class Renderer {
       ctx.drawImage(sprite, bed.x, bed.y, bed.w, bed.h);
     } else {
       ctx.save();
-      ctx.fillStyle = COLORS.shadow;
-      ctx.beginPath();
-      ctx.ellipse(bed.x + bed.w / 2, bed.y + bed.h, bed.w * 0.52, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawContactShadow(ctx, bed.x + bed.w / 2, bed.y + bed.h, bed.w * 0.54, 7, 0);
 
-      // Dış terakota kenarlık
-      ctx.fillStyle = COLORS.terracotta;
+      // Arka yükseltilmiş peluş yatak duvarı
+      const outerGrad = ctx.createLinearGradient(bed.x, bed.y + 4, bed.x, bed.y + bed.h);
+      outerGrad.addColorStop(0, COLORS.terracottaLight);
+      outerGrad.addColorStop(1, COLORS.terracotta);
+      ctx.fillStyle = outerGrad;
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 3;
-      this.#roundRect(ctx, bed.x, bed.y + 10, bed.w, bed.h - 10, 16);
+      this.#roundRect(ctx, bed.x, bed.y + 8, bed.w, bed.h - 8, 16);
       ctx.fill();
       ctx.stroke();
 
-      // İç yumuşak krem minder
+      // İç yumuşak krem minder + iç gölge
       ctx.fillStyle = COLORS.cream;
-      this.#roundRect(ctx, bed.x + 10, bed.y + 16, bed.w - 20, bed.h - 20, 10);
+      this.#roundRect(ctx, bed.x + 9, bed.y + 13, bed.w - 18, bed.h - 17, 11);
       ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bed.x + 16, bed.y + 16);
+      ctx.lineTo(bed.x + bed.w - 16, bed.y + 16);
       ctx.stroke();
 
       // Ön yaka girintisi
       ctx.fillStyle = COLORS.terracottaLight;
-      this.#roundRect(ctx, bed.x + 22, bed.y + bed.h - 12, bed.w - 44, 10, 5);
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      this.#roundRect(ctx, bed.x + 22, bed.y + bed.h - 11, bed.w - 44, 10, 5);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -552,93 +904,91 @@ export class Renderer {
     }
   }
 
-  #drawEntity(ctx, entity, elapsed) {
+  #drawEntity(ctx, entity, elapsed, vpX, platforms, entities) {
     if (entity.type === 'pouf') {
       const sprite = this.assets.get('pouf');
+      const shadowY = findSurfaceBelow(
+        entity.x,
+        entity.w,
+        entity.y + entity.h,
+        platforms,
+        entities,
+      );
+      drawContactShadow(
+        ctx,
+        entity.x + entity.w / 2,
+        shadowY,
+        entity.w * 0.5,
+        5.5,
+        shadowY - (entity.y + entity.h),
+      );
       if (sprite) {
         ctx.drawImage(sprite, entity.x, entity.y, entity.w, entity.h);
         return;
       }
+
+      drawCylinder25D(ctx, {
+        x: entity.x,
+        y: entity.y,
+        w: entity.w,
+        h: entity.h,
+        depth: 13,
+        topColor: '#f3ae92',
+        frontColor: COLORS.terracotta,
+        sideShadowColor: '#b35537',
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+      });
+
+      // Örgü dikey dikiş şeritleri
       ctx.save();
-      ctx.fillStyle = COLORS.shadow;
-      ctx.beginPath();
-      ctx.ellipse(
-        entity.x + entity.w / 2,
-        entity.y + entity.h,
-        entity.w * 0.48,
-        5,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-
-      ctx.fillStyle = COLORS.terracotta;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3;
-      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      // Üst parlama & örgü dikişleri
-      ctx.fillStyle = COLORS.terracottaLight;
-      this.#roundRect(ctx, entity.x + 6, entity.y + 4, entity.w - 12, 12, 8);
-      ctx.fill();
-
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.25)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(entity.x + entity.w * 0.33, entity.y + 4);
-      ctx.lineTo(entity.x + entity.w * 0.33, entity.y + entity.h - 4);
-      ctx.moveTo(entity.x + entity.w * 0.67, entity.y + 4);
-      ctx.lineTo(entity.x + entity.w * 0.67, entity.y + entity.h - 4);
+      ctx.moveTo(entity.x + entity.w * 0.33, entity.y + 12);
+      ctx.lineTo(entity.x + entity.w * 0.33, entity.y + entity.h - 5);
+      ctx.moveTo(entity.x + entity.w * 0.67, entity.y + 12);
+      ctx.lineTo(entity.x + entity.w * 0.67, entity.y + entity.h - 5);
       ctx.stroke();
       ctx.restore();
       return;
     }
 
     if (entity.type === 'robot_vacuum') {
+      drawContactShadow(ctx, entity.x + entity.w / 2, entity.y + entity.h, entity.w * 0.52, 4.5, 0);
       const sprite = this.assets.get('robot_vacuum');
       if (sprite) {
         ctx.drawImage(sprite, entity.x, entity.y, entity.w, entity.h);
       } else {
+        drawCylinder25D(ctx, {
+          x: entity.x,
+          y: entity.y,
+          w: entity.w,
+          h: entity.h,
+          depth: 11,
+          topColor: '#f5f0e7',
+          frontColor: '#667079',
+          sideShadowColor: '#434b52',
+          outline: COLORS.outline,
+          lineWidth: 2.6,
+        });
+
+        // Durum LED'i + parlama halesi
+        const ledColor = entity.stunTimer > 0 ? COLORS.warmYellow : '#7ec879';
         ctx.save();
-        ctx.fillStyle = COLORS.shadow;
+        ctx.fillStyle = entity.stunTimer > 0 ? 'rgba(244, 211, 126, 0.45)' : 'rgba(126, 200, 121, 0.42)';
         ctx.beginPath();
-        ctx.ellipse(
-          entity.x + entity.w / 2,
-          entity.y + entity.h,
-          entity.w * 0.5,
-          4,
-          0,
-          0,
-          Math.PI * 2,
-        );
+        ctx.arc(entity.x + entity.w / 2, entity.y + 6, 7.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gövde
-        ctx.fillStyle = '#5a636b';
-        ctx.strokeStyle = COLORS.outline;
-        ctx.lineWidth = 2.8;
-        this.#roundRect(ctx, entity.x, entity.y + 5, entity.w, entity.h - 5, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        // Üst kapak
-        ctx.fillStyle = '#e8e2d8';
-        this.#roundRect(ctx, entity.x + 5, entity.y + 1, entity.w - 10, 10, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        // Durum LED'i (devriyede yeşil, şaşkınken sarı/turuncu)
-        ctx.fillStyle = entity.stunTimer > 0 ? COLORS.warmYellow : '#7ec879';
+        ctx.fillStyle = ledColor;
         ctx.beginPath();
         ctx.arc(entity.x + entity.w / 2, entity.y + 6, 3.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Şaşkınlık yıldızları
+      // Şaşkınlık yıldızları (3D yörünge)
       if (entity.stunTimer > 0) {
         const cx = entity.x + entity.w / 2;
         const cy = entity.y - 12;
@@ -663,6 +1013,7 @@ export class Renderer {
     if (entity.type === 'bouncy_couch') {
       const sprite = this.assets.get('bouncy_couch');
       const squash = Math.sin((entity.bounceAnim || 0) * Math.PI) * 9;
+      drawContactShadow(ctx, entity.x + entity.w / 2, entity.y + entity.h, entity.w * 0.54, 6, 0);
       if (sprite) {
         ctx.drawImage(
           sprite,
@@ -675,61 +1026,63 @@ export class Renderer {
       }
 
       ctx.save();
-      ctx.fillStyle = COLORS.shadow;
-      ctx.beginPath();
-      ctx.ellipse(
-        entity.x + entity.w / 2,
-        entity.y + entity.h,
-        entity.w * 0.52,
-        5,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
+      // 4 perspektif ahşap ayak (arka ayaklar daha koyu ve yüksek)
+      ctx.fillStyle = '#6d4b31';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2;
+      ctx.fillRect(entity.x + 18, entity.y + entity.h - 14, 10, 9);
+      ctx.strokeRect(entity.x + 18, entity.y + entity.h - 14, 10, 9);
+      ctx.fillRect(entity.x + entity.w - 28, entity.y + entity.h - 14, 10, 9);
+      ctx.strokeRect(entity.x + entity.w - 28, entity.y + entity.h - 14, 10, 9);
 
-      // Koltuk ahşap ayakları
       ctx.fillStyle = COLORS.woodDark;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-      ctx.fillRect(entity.x + 12, entity.y + entity.h - 10, 12, 10);
-      ctx.strokeRect(entity.x + 12, entity.y + entity.h - 10, 12, 10);
-      ctx.fillRect(entity.x + entity.w - 24, entity.y + entity.h - 10, 12, 10);
-      ctx.strokeRect(entity.x + entity.w - 24, entity.y + entity.h - 10, 12, 10);
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(entity.x + 12, entity.y + entity.h - 10, 11, 10);
+      ctx.strokeRect(entity.x + 12, entity.y + entity.h - 10, 11, 10);
+      ctx.fillRect(entity.x + entity.w - 23, entity.y + entity.h - 10, 11, 10);
+      ctx.strokeRect(entity.x + entity.w - 23, entity.y + entity.h - 10, 11, 10);
+      ctx.restore();
 
-      // Koltuk gövdesi
-      ctx.fillStyle = COLORS.softBlue;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3;
-      this.#roundRect(
-        ctx,
-        entity.x,
-        entity.y + 10 + squash * 0.4,
-        entity.w,
-        entity.h - 16 - squash * 0.4,
-        12,
-      );
-      ctx.fill();
-      ctx.stroke();
+      // Koltuk 2.5D gövdesi
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y + 12 + squash * 0.4,
+        w: entity.w,
+        h: entity.h - 18 - squash * 0.4,
+        depth: 18,
+        vpX,
+        topColor: '#a4c9d9',
+        frontColor: COLORS.softBlue,
+        frontBottomColor: '#76a0b3',
+        sideColor: '#6790a3',
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+        radius: 10,
+      });
 
-      // Yaylı üst minder
-      ctx.fillStyle = COLORS.softBlueLight;
-      this.#roundRect(
-        ctx,
-        entity.x + 6 - squash * 0.4,
-        entity.y + squash,
-        entity.w - 12 + squash * 0.8,
-        20 - squash * 0.4,
-        10,
-      );
-      ctx.fill();
-      ctx.stroke();
+      // Yaylı 2.5D üst minder
+      drawBox25D(ctx, {
+        x: entity.x + 6 - squash * 0.4,
+        y: entity.y + squash,
+        w: entity.w - 12 + squash * 0.8,
+        h: 18 - squash * 0.4,
+        depth: 16,
+        vpX,
+        topColor: '#d0e6f0',
+        frontColor: COLORS.softBlueLight,
+        frontBottomColor: '#9bc0d1',
+        sideColor: '#7ea4b5',
+        outline: COLORS.outline,
+        lineWidth: 2.6,
+        radius: 8,
+      });
 
       // Yay oku ipucu
+      ctx.save();
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 2;
       const cx = entity.x + entity.w / 2;
-      const cy = entity.y + 10 + squash;
+      const cy = entity.y + 9 + squash;
       ctx.beginPath();
       ctx.moveTo(cx - 8, cy + 3);
       ctx.lineTo(cx, cy - 3);
@@ -743,21 +1096,45 @@ export class Renderer {
       const shakeX =
         entity.shakeTimer > 0 ? Math.sin(elapsed * 55) * 4 : 0;
       const px = entity.x + shakeX;
+      const shadowY = findSurfaceBelow(
+        entity.x,
+        entity.w,
+        entity.y + entity.h,
+        platforms,
+        entities,
+      );
+      drawContactShadow(
+        ctx,
+        px + entity.w / 2,
+        shadowY,
+        entity.w * 0.48,
+        5,
+        shadowY - (entity.y + entity.h),
+      );
+
       const sprite = this.assets.get('pillow');
       if (sprite) {
         ctx.drawImage(sprite, px, entity.y, entity.w, entity.h);
         return;
       }
 
-      ctx.save();
-      ctx.fillStyle = COLORS.softBlueLight;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.8;
-      this.#roundRect(ctx, px, entity.y, entity.w, entity.h, 12);
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: px,
+        y: entity.y,
+        w: entity.w,
+        h: entity.h,
+        depth: 12,
+        vpX,
+        topColor: '#d4e9f2',
+        frontColor: COLORS.softBlueLight,
+        frontBottomColor: '#9bc0d1',
+        sideColor: '#7da3b5',
+        outline: COLORS.outline,
+        lineWidth: 2.6,
+        radius: 10,
+      });
 
-      // Dikiş çizgisi & düğme
+      ctx.save();
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.28)';
       ctx.lineWidth = 1.8;
       this.#roundRect(ctx, px + 6, entity.y + 5, entity.w - 12, entity.h - 10, 7);
@@ -778,68 +1155,115 @@ export class Renderer {
         return;
       }
 
+      // Gıcırdayan gevşek tahta altı gölgesi & 2.5D kabartma
       ctx.save();
-      ctx.fillStyle = entity.triggered ? COLORS.danger : COLORS.woodDark;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 4);
+      ctx.fillStyle = 'rgba(58, 38, 24, 0.32)';
+      this.#roundRect(ctx, entity.x + 2, entity.y + 3, entity.w, entity.h, 4);
       ctx.fill();
-      ctx.stroke();
+      ctx.restore();
 
-      // Gıcırdayan çatlak / uyarı çizgileri
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y - 2,
+        w: entity.w,
+        h: entity.h,
+        depth: 8,
+        vpX,
+        topColor: entity.triggered ? '#eb736f' : '#a97a54',
+        frontColor: entity.triggered ? COLORS.danger : COLORS.woodDark,
+        sideColor: '#5e4028',
+        outline: COLORS.outline,
+        lineWidth: 2.4,
+        radius: 4,
+      });
+
+      ctx.save();
       ctx.strokeStyle = COLORS.warmYellow;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(entity.x + 12, entity.y + 3);
-      ctx.lineTo(entity.x + 22, entity.y + 7);
-      ctx.lineTo(entity.x + 32, entity.y + 3);
-      ctx.moveTo(entity.x + entity.w - 28, entity.y + 3);
-      ctx.lineTo(entity.x + entity.w - 18, entity.y + 7);
+      ctx.moveTo(entity.x + 12, entity.y + 1);
+      ctx.lineTo(entity.x + 22, entity.y + 5);
+      ctx.lineTo(entity.x + 32, entity.y + 1);
+      ctx.moveTo(entity.x + entity.w - 28, entity.y + 1);
+      ctx.lineTo(entity.x + entity.w - 18, entity.y + 5);
       ctx.stroke();
       ctx.restore();
       return;
     }
 
     if (entity.type === 'grumpy_cat') {
-      drawEko(ctx, entity, { assets: this.assets, elapsed });
+      const shadowY = findSurfaceBelow(
+        entity.x,
+        entity.w,
+        entity.y + entity.h,
+        platforms,
+        entities,
+      );
+      drawContactShadow(
+        ctx,
+        entity.x + entity.w / 2,
+        shadowY,
+        26,
+        5.5,
+        shadowY - (entity.y + entity.h),
+      );
+      drawEko(ctx, entity, { assets: this.assets, elapsed, showShadow: false });
       return;
     }
 
     if (entity.type === 'pressure_pad') {
-      ctx.save();
       const pressOffset = entity.pressed ? 4 : 0;
-      ctx.fillStyle = COLORS.woodDark;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-      this.#roundRect(ctx, entity.x, entity.y + 4, entity.w, entity.h - 2, 4);
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y + 4,
+        w: entity.w,
+        h: entity.h - 2,
+        depth: 10,
+        vpX,
+        topColor: '#a67b56',
+        frontColor: COLORS.woodDark,
+        sideColor: '#5c3f27',
+        outline: COLORS.outline,
+        lineWidth: 2.4,
+        radius: 4,
+      });
 
-      ctx.fillStyle = entity.pressed ? COLORS.warmYellow : COLORS.terracotta;
-      this.#roundRect(
-        ctx,
-        entity.x + 4,
-        entity.y + pressOffset,
-        entity.w - 8,
-        entity.h - 2,
-        4,
-      );
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      drawBox25D(ctx, {
+        x: entity.x + 4,
+        y: entity.y + pressOffset,
+        w: entity.w - 8,
+        h: entity.h - 2,
+        depth: 8,
+        vpX,
+        topColor: entity.pressed ? '#fae49c' : '#eb9475',
+        frontColor: entity.pressed ? COLORS.warmYellow : COLORS.terracotta,
+        sideColor: entity.pressed ? '#d1ab47' : '#ab4f32',
+        outline: COLORS.outline,
+        lineWidth: 2.2,
+        radius: 4,
+      });
       return;
     }
 
     if (entity.type === 'gate') {
-      ctx.save();
-      ctx.fillStyle = COLORS.wood;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 3;
-      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 6);
-      ctx.fill();
-      ctx.stroke();
+      drawContactShadow(ctx, entity.x + entity.w / 2, entity.y + entity.h, entity.w * 0.65, 5, 0);
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y,
+        w: entity.w,
+        h: entity.h,
+        depth: 12,
+        vpX,
+        topColor: '#e2b684',
+        frontColor: COLORS.wood,
+        frontBottomColor: '#b37d4d',
+        sideColor: COLORS.woodDark,
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+        radius: 5,
+      });
 
-      // Yatay ahşap çıtalar
+      ctx.save();
       ctx.strokeStyle = 'rgba(74, 53, 37, 0.35)';
       ctx.lineWidth = 2;
       for (let gy = entity.y + 18; gy < entity.y + entity.h - 10; gy += 22) {
@@ -849,7 +1273,6 @@ export class Renderer {
         ctx.stroke();
       }
 
-      // Kilit göstergesi
       ctx.fillStyle = entity.isOpen ? '#7ec879' : COLORS.danger;
       ctx.beginPath();
       ctx.arc(entity.x + entity.w / 2, entity.y + entity.h / 2, 4.5, 0, Math.PI * 2);
@@ -860,61 +1283,89 @@ export class Renderer {
 
     if (entity.type === 'moving_platform') {
       ctx.save();
-      // Hareket izi noktaları
-      ctx.fillStyle = 'rgba(74, 53, 37, 0.2)';
-      ctx.beginPath();
-      ctx.arc(entity.startX + entity.w / 2, entity.startY + entity.h / 2, 3, 0, Math.PI * 2);
-      ctx.arc(entity.endX + entity.w / 2, entity.endY + entity.h / 2, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = COLORS.shadow;
-      this.#roundRect(ctx, entity.x + 4, entity.y + 6, entity.w, entity.h, 8);
-      ctx.fill();
-
-      ctx.fillStyle = COLORS.softBlue;
-      ctx.strokeStyle = COLORS.outline;
+      // Arka duvar ray çizgisi & uç pimleri
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.18)';
       ctx.lineWidth = 3;
-      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 8);
-      ctx.fill();
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(entity.startX + entity.w / 2, entity.startY + entity.h / 2);
+      ctx.lineTo(entity.endX + entity.w / 2, entity.endY + entity.h / 2);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = COLORS.woodDark;
+      ctx.beginPath();
+      ctx.arc(entity.startX + entity.w / 2, entity.startY + entity.h / 2, 4, 0, Math.PI * 2);
+      ctx.arc(entity.endX + entity.w / 2, entity.endY + entity.h / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(58, 38, 24, 0.16)';
+      this.#roundRect(ctx, entity.x + 6, entity.y + 8, entity.w, entity.h, 8);
+      ctx.fill();
       ctx.restore();
+
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y,
+        w: entity.w,
+        h: entity.h,
+        depth: 16,
+        vpX,
+        topColor: '#b8d7e5',
+        frontColor: COLORS.softBlue,
+        frontBottomColor: '#76a0b3',
+        sideColor: '#6790a3',
+        outline: COLORS.outline,
+        lineWidth: 2.8,
+        radius: 7,
+      });
       return;
     }
 
     if (entity.type === 'timed_switch') {
-      ctx.save();
-      ctx.fillStyle = COLORS.woodDark;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-      this.#roundRect(ctx, entity.x, entity.y + 5, entity.w, entity.h - 3, 4);
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: entity.x,
+        y: entity.y + 5,
+        w: entity.w,
+        h: entity.h - 3,
+        depth: 10,
+        vpX,
+        topColor: '#a67b56',
+        frontColor: COLORS.woodDark,
+        sideColor: '#5c3f27',
+        outline: COLORS.outline,
+        lineWidth: 2.4,
+        radius: 4,
+      });
 
       const pressOff = entity.pressed ? 3 : 0;
-      ctx.fillStyle = entity.pressed ? COLORS.warmYellow : COLORS.sage;
-      this.#roundRect(
-        ctx,
-        entity.x + 4,
-        entity.y + pressOff,
-        entity.w - 8,
-        entity.h - 4,
-        4,
-      );
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: entity.x + 4,
+        y: entity.y + pressOff,
+        w: entity.w - 8,
+        h: entity.h - 4,
+        depth: 8,
+        vpX,
+        topColor: entity.pressed ? '#fae49c' : '#b7d4ae',
+        frontColor: entity.pressed ? COLORS.warmYellow : COLORS.sage,
+        sideColor: entity.pressed ? '#d1ab47' : '#73916b',
+        outline: COLORS.outline,
+        lineWidth: 2.2,
+        radius: 4,
+      });
 
-      // Kalan süre çubuğu
       if (entity.pressed && entity.duration > 0) {
+        ctx.save();
         const ratio = Math.max(0, entity.timer / entity.duration);
         ctx.fillStyle = COLORS.cream;
-        ctx.fillRect(entity.x, entity.y - 10, entity.w, 5);
+        ctx.fillRect(entity.x, entity.y - 12, entity.w, 5);
         ctx.fillStyle = ratio < 0.3 ? COLORS.danger : COLORS.warmYellow;
-        ctx.fillRect(entity.x, entity.y - 10, entity.w * ratio, 5);
+        ctx.fillRect(entity.x, entity.y - 12, entity.w * ratio, 5);
         ctx.strokeStyle = COLORS.outline;
         ctx.lineWidth = 1.4;
-        ctx.strokeRect(entity.x, entity.y - 10, entity.w, 5);
+        ctx.strokeRect(entity.x, entity.y - 12, entity.w, 5);
+        ctx.restore();
       }
-      ctx.restore();
       return;
     }
 
@@ -929,17 +1380,26 @@ export class Renderer {
         ctx.restore();
         return;
       }
+      ctx.restore();
 
       const shakeX =
         entity.state === 'shaking' ? Math.sin(elapsed * 65) * 3.5 : 0;
-      ctx.fillStyle = entity.state === 'shaking' ? '#d98a5f' : COLORS.wood;
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.8;
-      this.#roundRect(ctx, entity.x + shakeX, entity.y, entity.w, entity.h, 7);
-      ctx.fill();
-      ctx.stroke();
+      drawBox25D(ctx, {
+        x: entity.x + shakeX,
+        y: entity.y,
+        w: entity.w,
+        h: entity.h,
+        depth: 14,
+        vpX,
+        topColor: entity.state === 'shaking' ? '#eba883' : '#e2b684',
+        frontColor: entity.state === 'shaking' ? '#d98a5f' : COLORS.wood,
+        sideColor: COLORS.woodDark,
+        outline: COLORS.outline,
+        lineWidth: 2.6,
+        radius: 6,
+      });
 
-      // Çatlak çizgisi
+      ctx.save();
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -955,6 +1415,15 @@ export class Renderer {
     const bob = Math.sin(elapsed * 3.5 + (loot.bobPhase || 0)) * 3.5;
     const cx = loot.x + loot.w / 2;
     const cy = loot.y + loot.h / 2 + bob;
+
+    drawContactShadow(
+      ctx,
+      cx,
+      loot.y + loot.h + 4,
+      14,
+      3.8,
+      Math.max(0, 8 - bob),
+    );
 
     const spriteKey =
       loot.kind === 'cookie'
@@ -1125,6 +1594,7 @@ export class Renderer {
       if (p.kind === 'confetti') {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot || 0);
+        ctx.scale(1, Math.max(0.25, Math.abs(Math.cos((p.rot || 0) * 2))));
         ctx.fillStyle = p.color;
         ctx.strokeStyle = COLORS.outline;
         ctx.lineWidth = 1.2;
@@ -1152,10 +1622,40 @@ export class Renderer {
       ctx.strokeStyle = COLORS.terracotta;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.ellipse(w.x, w.y, w.radius, w.radius * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(w.x, w.y, w.radius * 0.68, w.radius * 0.48, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  #drawForegroundParallax(ctx, elapsed) {
+    const fgShift = this.camParallax * 26;
+    ctx.save();
+
+    // Sol ve sağ alt köşede yumuşak odak dışı ön plan silüetleri (oyun alanını kapatmaz)
+    ctx.fillStyle = 'rgba(74, 53, 37, 0.09)';
+    ctx.beginPath();
+    ctx.ellipse(-6 + fgShift, WORLD_HEIGHT + 8, 54, 28, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(WORLD_WIDTH + 6 + fgShift, WORLD_HEIGHT + 8, 54, 28, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ön plan bokeh ışık tozları
+    ctx.fillStyle = 'rgba(255, 248, 224, 0.32)';
+    for (let i = 0; i < 3; i++) {
+      const bx = 180 + i * 310 + fgShift * 1.2 + Math.sin(elapsed * 0.7 + i * 2) * 14;
+      const by = 498 + Math.cos(elapsed * 0.8 + i) * 6;
+      ctx.beginPath();
+      ctx.arc(bx, by, 5 + i * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   #drawEscapeVignette(ctx, elapsed, escapeTimer) {
