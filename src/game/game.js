@@ -984,7 +984,7 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
-    this.activeCatcher = this.#pickCatcher(def);
+    this.activeCatcher = this.#pickCatcher(this.level);
     this.ui.showResult({
       won: false,
       title,

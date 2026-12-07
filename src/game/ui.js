@@ -1,4 +1,5 @@
 import { GAME_STATES } from './constants.js';
+import menuLogoUrl from '../assets/menu_logo.png';
 
 const UI_ICONS = {
   bone: `<svg class="ui-svg ui-svg-bone" viewBox="0 0 28 18" fill="none" aria-hidden="true"><path d="M6.2 4.3a3.1 3.1 0 1 0-3.3 4.7 3.1 3.1 0 1 0 3.3 4.7l2.1-1.3h11.4l2.1 1.3a3.1 3.1 0 1 0 3.3-4.7 3.1 3.1 0 1 0-3.3-4.7l-2.1 1.3H8.3L6.2 4.3Z" fill="#ffd966" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 7.4h9" stroke="#fff7df" stroke-width="1.6" stroke-linecap="round"/></svg>`,
@@ -70,10 +71,9 @@ export class UIManager {
     this.screenEl.innerHTML = `
       <div class="menu-card">
         <div class="menu-logo-img-wrap">
-          <h1 class="menu-title-sr">Operasyon Lily</h1>
           <img
-            src="./assets/sprites/menu_logo.png"
-            alt="Operasyon Lily"
+            src="${menuLogoUrl}"
+            alt=""
             class="menu-logo-img"
           />
         </div>
