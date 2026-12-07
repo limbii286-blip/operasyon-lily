@@ -30,24 +30,10 @@ export class UIManager {
     this.missionEl = null;
     this.timerEl = null;
     this.bonusEl = null;
-    this.hintEl = null;
-    this.hintTimeout = null;
     this.screenEl = null;
     this.modalEl = null;
     this.muteBtn = null;
     this.levelBtns = [];
-  }
-
-  showHint(text) {
-    if (!this.hintEl || !text) return;
-    if (this.hintTimeout) {
-      clearTimeout(this.hintTimeout);
-    }
-    this.hintEl.textContent = `💡 ${text}`;
-    this.hintEl.classList.add('is-visible');
-    this.hintTimeout = setTimeout(() => {
-      this.hintEl?.classList.remove('is-visible');
-    }, 5200);
   }
 
   init(levelCount = 3, muted = false) {
@@ -57,9 +43,6 @@ export class UIManager {
 
   setHudVisible(visible) {
     this.hudBarEl?.classList.toggle('is-hidden', !visible);
-    if (!visible) {
-      this.hintEl?.classList.remove('is-visible');
-    }
   }
 
   setTouchControlsVisible(visible) {
@@ -307,7 +290,6 @@ export class UIManager {
           >↺</button>
         </div>
       </div>
-      <div class="hud-hint-toast" data-hud-hint></div>
       <div class="screen-overlay" data-screen-overlay></div>
       <div class="modal-backdrop" data-modal></div>
     `;
@@ -316,7 +298,6 @@ export class UIManager {
     this.missionEl = this.uiLayer.querySelector('[data-hud-mission]');
     this.timerEl = this.uiLayer.querySelector('[data-hud-timer]');
     this.bonusEl = this.uiLayer.querySelector('[data-hud-bonus]');
-    this.hintEl = this.uiLayer.querySelector('[data-hud-hint]');
     this.screenEl = this.uiLayer.querySelector('[data-screen-overlay]');
     this.modalEl = this.uiLayer.querySelector('[data-modal]');
     this.muteBtn = this.uiLayer.querySelector('[data-action-mute]');

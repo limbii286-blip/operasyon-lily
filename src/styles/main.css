@@ -178,31 +178,6 @@ body {
   box-shadow: 0 1px 0 var(--outline);
 }
 
-.hud-hint-toast {
-  position: absolute;
-  top: max(62px, calc(env(safe-area-inset-top) + 52px));
-  left: 50%;
-  transform: translateX(-50%) translateY(-8px);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(253, 246, 236, 0.94);
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 6px 14px var(--shadow);
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--outline);
-  max-width: 90vw;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.hud-hint-toast.is-visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
 @keyframes pulseBadge {
   from {
     transform: scale(1);
@@ -626,12 +601,6 @@ body {
     font-size: 17px;
   }
 
-  .hud-hint-toast {
-    top: max(92px, calc(env(safe-area-inset-top) + 84px));
-    font-size: 11.5px;
-    padding: 5px 12px;
-  }
-
   .level-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -702,12 +671,6 @@ body {
     width: 34px;
     height: 34px;
     font-size: 15px;
-  }
-
-  .hud-hint-toast {
-    top: max(46px, calc(env(safe-area-inset-top) + 40px));
-    font-size: 11px;
-    padding: 4px 10px;
   }
 
   .touch-group {

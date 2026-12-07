@@ -210,9 +210,6 @@ export class Game {
       this.state = GAME_STATES.PLAYING;
       this.ui.setHudVisible(true);
       this.ui.setTouchControlsVisible(true);
-      if (def.hint) {
-        this.ui.showHint(def.hint);
-      }
     }
     this.#syncHud();
   }
