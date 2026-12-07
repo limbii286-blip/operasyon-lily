@@ -35,7 +35,10 @@ export function drawLily(ctx, lily, options = {}) {
   let carrySprite = null;
 
   if (state === 'sleep') {
-    sprite = assets?.get('lily_sleep') ?? null;
+    sprite =
+      lily.outfit !== 'natural'
+        ? (assets?.get('lily_sleep_gingham') ?? assets?.get('lily_sleep') ?? null)
+        : (assets?.get('lily_sleep') ?? null);
   } else if (lily.outfit !== 'natural') {
     idleSprite = assets?.get('lily_idle') ?? null;
     runSprite = assets?.get('lily_run') ?? null;
