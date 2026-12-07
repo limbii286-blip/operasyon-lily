@@ -71,7 +71,8 @@ export function drawSude(ctx, sude, options = {}) {
     mood === 'home' ||
     mood === 'door_walk' ||
     mood === 'door_return' ||
-    mood === 'door_chase';
+    mood === 'door_chase' ||
+    mood === 'bed_sleep_return';
   const idleSprite = assets?.get(cfg.idle) ?? assets?.get('sude_idle') ?? null;
   const isNatural = sude.lilyOutfit === 'natural';
   const crouchKey = isNatural ? cfg.crouch_natural : cfg.crouch_gingham;
@@ -120,7 +121,8 @@ export function drawSude(ctx, sude, options = {}) {
     mood === 'home' ||
     mood === 'door_walk' ||
     mood === 'door_return' ||
-    mood === 'door_chase';
+    mood === 'door_chase' ||
+    mood === 'bed_sleep_return';
   const breath = isWalking
     ? Math.abs(Math.sin(t * 7.5)) * -2.8
     : Math.sin(t * 2.4) * 1.1;
@@ -165,7 +167,8 @@ function drawSudeSprite(
     mood === 'home' ||
     mood === 'door_walk' ||
     mood === 'door_return' ||
-    mood === 'door_chase';
+    mood === 'door_chase' ||
+    mood === 'bed_sleep_return';
   const isCaught = mood === 'caught' || mood === 'peek';
 
   const stepSpeed = sude.urgent || mood === 'door_chase' ? 10.5 : 7.8;
@@ -723,13 +726,11 @@ function drawSpeechBubble(ctx, mood, facing, t, urgent = false, character = 'sud
   else if (mood === 'door_walk') text = 'Kapı çaldı!';
   else if (mood === 'door_check') text = 'Kim o?';
   else if (mood === 'door_return') text = 'Kimse yokmuş...';
-  else if (mood === 'door_chase') text = 'LİLY! Yakaladım!';
+  else if (mood === 'bed_sleep_return') text = 'Neyse, uyuyormuş...';
+  else if (mood === 'door_chase') text = 'Gel buraya Lily!';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
   else if (mood === 'caught') {
-    if (character === 'erkan') text = 'LİLY! Gel bakalım!';
-    else if (character === 'seyhan') text = 'LİLY! Mutfaktan çık!';
-    else if (character === 'selinay') text = 'LİLY! Yakaladım!';
-    else text = 'LİLY!';
+    text = 'Gel buraya Lily!';
   }
   if (!text) return;
 

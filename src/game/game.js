@@ -107,6 +107,7 @@ export class Game {
     this.pendingLosePayload = null;
     this.activeCatcher = this.#pickCatcher(this.level);
     this.sudeInvestigating = false;
+    this.sudeReturning = false;
     this.sudeArrivalReason = null;
     this.doorVisitor = null;
     this.pendingLoseReason = '';
@@ -233,6 +234,7 @@ export class Game {
     this.pendingLosePayload = null;
     this.activeCatcher = this.#pickCatcher(this.level);
     this.sudeInvestigating = false;
+    this.sudeReturning = false;
     this.sudeArrivalReason = null;
     this.doorVisitor = null;
     this.pendingLoseReason = '';
@@ -276,6 +278,7 @@ export class Game {
       escapeDuration: this.level.escapeTime,
       sudeX: this.sudeX,
       sudeInvestigating: this.sudeInvestigating,
+      sudeReturning: this.sudeReturning,
       sudeArrivalReason: this.sudeArrivalReason,
       doorVisitor: this.doorVisitor,
       sudeCaughtHold: this.sudeCaughtHold,
@@ -733,6 +736,7 @@ export class Game {
         );
         this.escapeTimer = this.level.escapeTime * remRatio;
         this.sudeInvestigating = false;
+        this.sudeReturning = false;
       } else {
         this.escapeTimer = this.level.escapeTime;
       }
@@ -764,41 +768,50 @@ export class Game {
 
     // Sude (çok havlama veya süre bitimi nedeniyle) odaya yürüyorsa
     if (this.state === GAME_STATES.PLAYING && this.sudeInvestigating) {
-      const walkSpeed =
-        (WORLD_WIDTH + 34 - (this.bed.x + this.bed.w + 48)) /
-        this.level.escapeTime;
-      this.sudeX -= walkSpeed * dt;
-      const lilyCenterX = this.lily.x + this.lily.w / 2;
-      const sudeCaughtLily =
-        !inBed &&
-        Math.abs(lilyCenterX - this.sudeX) < 34 &&
-        this.lily.y + this.lily.h > 466 - 132;
-
-      const isTimeUp = this.sudeArrivalReason === 'time';
-      const catcherName = this.#catcherDisplayName();
-      if (sudeCaughtLily) {
-        this.#loseLevel(
-          isTimeUp
-            ? `Süre doldu! ${catcherName} eve geldi ve seni yakaladı!`
-            : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye geldi ve seni yakaladı!`,
-          'Yandın!',
-        );
-        return;
-      }
-      if (this.sudeX <= this.bed.x + this.bed.w + 48) {
-        if (!isTimeUp && inBed) {
+      if (this.sudeReturning) {
+        this.sudeX += 115 * dt;
+        if (this.sudeX >= WORLD_WIDTH + 38) {
           this.sudeInvestigating = false;
+          this.sudeReturning = false;
           this.sudeArrivalReason = null;
           this.sudeX = WORLD_WIDTH + 40;
           this.barkCount = 0;
-        } else {
+        }
+      } else {
+        const walkSpeed =
+          (WORLD_WIDTH + 34 - (this.bed.x + this.bed.w + 48)) /
+          this.level.escapeTime;
+        this.sudeX -= walkSpeed * dt;
+        const lilyCenterX = this.lily.x + this.lily.w / 2;
+        const sudeCaughtLily =
+          !inBed &&
+          Math.abs(lilyCenterX - this.sudeX) < 34 &&
+          this.lily.y + this.lily.h > 466 - 132;
+
+        const isTimeUp = this.sudeArrivalReason === 'time';
+        const catcherName = this.#catcherDisplayName();
+        if (sudeCaughtLily) {
           this.#loseLevel(
             isTimeUp
-              ? `Süre doldu! ${catcherName} eve geldi, operasyon yarım kaldı.`
-              : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye odaya girdi ve seni yakaladı!`,
+              ? `Süre doldu! ${catcherName} eve geldi ve seni yakaladı!`
+              : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye geldi ve seni yakaladı!`,
             'Yandın!',
           );
           return;
+        }
+        if (this.sudeX <= this.bed.x + this.bed.w + 48) {
+          if (!isTimeUp && inBed) {
+            this.sudeReturning = true;
+            this.barkCount = 0;
+          } else {
+            this.#loseLevel(
+              isTimeUp
+                ? `Süre doldu! ${catcherName} eve geldi, operasyon yarım kaldı.`
+                : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye odaya girdi ve seni yakaladı!`,
+              'Yandın!',
+            );
+            return;
+          }
         }
       }
     }
@@ -1112,11 +1125,22 @@ export class Game {
         return;
       }
 
-      if (inBed || lilyBottom <= 358) {
+      if (inBed) {
+        visitor.lostSightTimer += dt;
+        const nearBed =
+          this.bed && Math.abs(visitor.x - (this.bed.x + this.bed.w + 48)) < 48;
+        if (nearBed || visitor.lostSightTimer >= 0.75) {
+          visitor.state = 'returning';
+          visitor.facing = 1;
+          visitor.returnReason = 'sleeping';
+          visitor.lostSightTimer = 0;
+        }
+      } else if (lilyBottom <= 358) {
         visitor.lostSightTimer += dt;
         if (visitor.lostSightTimer >= 2.2) {
           visitor.state = 'returning';
           visitor.facing = 1;
+          visitor.returnReason = 'door';
           visitor.lostSightTimer = 0;
         }
       } else {

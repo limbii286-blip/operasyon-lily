@@ -1922,8 +1922,12 @@ export class Renderer {
         {
           x: state.sudeX ?? WORLD_WIDTH + 34,
           y: floorY,
-          facing: -1,
-          mood: state.sudeArrivalReason === 'time' ? 'home' : 'check',
+          facing: state.sudeReturning ? 1 : -1,
+          mood: state.sudeReturning
+            ? 'bed_sleep_return'
+            : state.sudeArrivalReason === 'time'
+              ? 'home'
+              : 'check',
           character,
           animTime: elapsed,
         },
@@ -1959,7 +1963,9 @@ export class Renderer {
           : visitor.state === 'checking'
             ? 'door_check'
             : visitor.state === 'returning'
-              ? 'door_return'
+              ? visitor.returnReason === 'sleeping'
+                ? 'bed_sleep_return'
+                : 'door_return'
               : 'door_chase';
       drawSude(
         ctx,
