@@ -383,7 +383,7 @@ export class Game {
           }
           this.audio.play('creak');
           this.audio.play('catWake');
-          this.#loseLevel('Gıcırdayan parke uyuyan huysuz kediyi uyandırdı!');
+          this.#loseLevel("Gıcırdayan parke uyuyan huysuz kedi Eko'yu uyandırdı!");
           return;
         }
       }
@@ -452,7 +452,7 @@ export class Game {
         this.#winLevel();
       } else if (this.escapeTimer <= 0) {
         this.escapeTimer = 0;
-        this.#loseLevel('Süre doldu! Sahibin seni odada yakaladı.');
+        this.#loseLevel('Süre doldu! Sude seni odada yakaladı.');
       }
     }
 

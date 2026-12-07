@@ -67,7 +67,7 @@ export class UIManager {
         <div class="menu-badge">Evde Kimse Yokken</div>
         <h1 class="menu-title">Operasyon Lily</h1>
         <p class="menu-desc">
-          Gizli mamaları ve kayıp çorapları kap, sahibin gelmeden yatağına dön!
+          Gizli mamaları ve kayıp çorapları kap, Sude gelmeden yatağına dön!
         </p>
         <div class="menu-bones-pill">🦴 ${totalBones} / ${maxBones} Kemik</div>
         <div class="menu-actions">
@@ -169,7 +169,7 @@ export class UIManager {
     if (!this.missionEl || !this.timerEl || !this.bonusEl) return;
 
     if (info.state === GAME_STATES.ESCAPE) {
-      this.missionEl.textContent = 'Sahibin geliyor! Operasyonu tamamla!';
+      this.missionEl.textContent = 'Sude geliyor! Operasyonu tamamla!';
       this.missionEl.classList.add('is-danger');
       this.timerEl.textContent = `${Math.max(0, info.escapeTimer).toFixed(1)} sn`;
       this.timerEl.classList.add('is-danger');
@@ -226,7 +226,7 @@ export class UIManager {
       this.modalEl.innerHTML = `
         <div class="modal-card">
           <h2 class="modal-title is-danger">Yakalandın!</h2>
-          <p class="modal-sub">${result.reason || 'Sahibin seni gördü!'}</p>
+          <p class="modal-sub">${result.reason || 'Sude seni gördü!'}</p>
           <div class="modal-actions">
             <button type="button" class="cozy-btn cozy-btn-secondary" data-modal-levels>Bölümler</button>
             <button type="button" class="cozy-btn" data-modal-retry>Tekrar Dene</button>

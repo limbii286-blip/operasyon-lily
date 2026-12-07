@@ -14,11 +14,11 @@
    - Odadaki engelleri ve bulmaca mekaniklerini çözerek yasaklı ana hedefe (kurabiye tabağı, ödül maması, tek çorap vb.) ulaşır.
    - İsteğe bağlı olarak odadaki gizli ekstra ganimeti (ör. kayıp çorap) toplar.
 2. **Kaçış ve Geri Sayım Aşaması (`ESCAPE`):**
-   - Ana hedef alındığı anda **"Sahibin geliyor! Operasyonu tamamla!"** uyarısı görünür ve geri sayım sayacı başlar.
+   - Ana hedef alındığı anda **"Sude geliyor! Operasyonu tamamla!"** uyarısı görünür ve geri sayım sayacı başlar.
    - Ekran kenarlarında yumuşak kırmızı nabız (*vignette*) efekti belirir.
 3. **Bitiş (`WON` / `CAUGHT`):**
    - **Başarılı:** Süre dolmadan Lily kendi yatağına döner, kıvrılıp *"Ben hep burada yatıyordum"* pozu verir ve üzerinde `Zzz...` animasyonu çıkar.
-   - **Yakalandın:** Süre sıfırlanırsa veya uyuyan huysuz kedi uyandırılırsa operasyon başarısız olur (`Yakalandın!`).
+   - **Yakalandın:** Süre sıfırlanırsa veya uyuyan huysuz kedi Eko uyandırılırsa operasyon başarısız olur (`Yakalandın!`).
 
 ## 3. Skor Sistemi (3 Kemik)
 
@@ -51,7 +51,7 @@ Her bölümde en fazla **3 Kemik** kazanılabilir:
 | **Robot Süpürge** | Belirlenen zeminde devriye gezer. Lily yakınındayken **Havla** kullanırsa robot süpürge 2.5 saniye şaşırıp durur ve geçit verir; temas halinde Lily'yi geriye iter / yavaşlatır. |
 | **Yaylı Koltuk Minderi** | Üzerine zıplandığında minder esner ve Lily'yi normal zıplamadan çok daha yükseğe fırlatır. |
 | **Düşen Yastık** | Yüksek rafta duran yastık, yakından **Havla** ile titreştirildiğinde yere düşer ve basamak görevi görür. |
-| **Gıcırdayan Parke & Huysuz Kedi** | Gıcırdayan parke tahtalarının üzerine basıldığında ses çıkar ve odada uyuyan huysuz kedi uyanır (yakalanma / bölüm tekrarı). Üstünden zıplayarak geçmek gerekir. |
+| **Gıcırdayan Parke & Huysuz Kedi Eko** | Gıcırdayan parke tahtalarının üzerine basıldığında ses çıkar ve odada uyuyan huysuz kedi Eko uyanır (yakalanma / bölüm tekrarı). Üstünden zıplayarak geçmek gerekir. |
 
 ## 6. Başlangıç Bölümleri (3 Bölüm)
 
@@ -67,7 +67,7 @@ Her bölümde en fazla **3 Kemik** kazanılabilir:
 
 ### Bölüm 3 — Yatak Odası (Operasyon: Tek Çorap)
 - **Ana Hedef:** Şifonyer/yatak üstü raftaki tek çorap.
-- **Akış:** Gıcırdayan parke tahtalarının üstünden zıplayarak huysuz kediyi uyandırmadan ilerle, puf itme ve robot süpürge durdurma mekaniklerini birleştirerek tek çorabı kap ve yatağa dön.
+- **Akış:** Gıcırdayan parke tahtalarının üstünden zıplayarak huysuz kedi Eko'yu uyandırmadan ilerle, puf itme ve robot süpürge durdurma mekaniklerini birleştirerek tek çorabı kap ve yatağa dön.
 - **Gizli Ganimet:** Dolap/raf köşesindeki ekstra ganimet.
 
 ## 7. Ekran Akışı

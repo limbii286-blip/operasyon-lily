@@ -712,6 +712,12 @@ export class Renderer {
         ctx.fillStyle = COLORS.outline;
         ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
         ctx.fillText('z..', 14, -22 - ((elapsed * 10) % 10));
+
+        // İsim etiketi: Eko
+        ctx.fillStyle = 'rgba(74, 53, 37, 0.72)';
+        ctx.font = 'bold 10px Nunito, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Eko', 0, 12);
       } else {
         // Uyanmış kızgın kedi!
         const jumpY = -Math.abs(Math.sin(entity.wakeAnim * Math.PI)) * 12;
