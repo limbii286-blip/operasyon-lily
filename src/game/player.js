@@ -53,7 +53,7 @@ export class Lily {
    * @param {{ width: number, height: number }} worldBounds
    * @param {Array<import('./entities.js').Pouf>} [pushables]
    */
-  update(dt, input, platforms, worldBounds, pushables = []) {
+  update(dt, input, platforms, worldBounds, pushables = [], pushBlockers = platforms) {
     this.animTime += dt;
     this.blinkTimer += dt;
     this.justJumped = false;
@@ -104,7 +104,7 @@ export class Lily {
           this.isPushing = true;
           pouf.tryPush(
             moveDir * PHYSICS.pushSpeed * dt,
-            platforms,
+            pushBlockers,
             worldBounds.width,
           );
         }

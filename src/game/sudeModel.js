@@ -1,13 +1,12 @@
 import { COLORS, SUDE_COLORS } from './constants.js';
 
 /**
- * Sude karakterini (uzun dalgalı kestane-kahve saç, altın halka küpeler,
- * krem-kahve çizgili ev kazağı, koyu kahve tayt ve pembe ev terlikleri)
- * katmanlı Cozy 2D çocuk kitabı illüstrasyonu tarzında çizer.
- * Sprite-ready: `options.assets` içinde `sude_<mood>` PNG'si varsa onu kullanır.
+ * Sude karakterini (doğal insan oranları, omuzlardan dökülen katmanlı dalgalı kestane saçlar,
+ * kirpikli ela-kahve badem gözler, altın halka küpeler, çizgili ev kazağı,
+ * koyu kahve tayt ve pembe ev terlikleri) Cozy 2D kitap illüstrasyonu tarzında çizer.
  *
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ x: number, y: number, facing?: number, mood?: 'wave' | 'peek' | 'happy' | 'caught', animTime?: number }} sude
+ * @param {{ x: number, y: number, facing?: number, mood?: 'wave' | 'peek' | 'walk' | 'happy' | 'caught', animTime?: number, urgent?: boolean }} sude
  * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number }} [options]
  */
 export function drawSude(ctx, sude, options = {}) {
@@ -28,7 +27,6 @@ export function drawSude(ctx, sude, options = {}) {
     return;
   }
 
-  // Zemin gölgesi
   ctx.save();
   ctx.fillStyle = COLORS.shadow;
   ctx.beginPath();
@@ -37,7 +35,9 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.restore();
 
   const isWalking = mood === 'walk';
-  const breath = isWalking ? Math.abs(Math.sin(t * 7.5)) * -2.8 : Math.sin(t * 2.4) * 1.1;
+  const breath = isWalking
+    ? Math.abs(Math.sin(t * 7.5)) * -2.8
+    : Math.sin(t * 2.4) * 1.1;
 
   ctx.save();
   ctx.translate(sude.x, sude.y);
@@ -45,25 +45,12 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // 1. Arka hacimli dalgalı kestane-kahve saç katmanı
   drawBackHair(ctx, breath);
-
-  // 2. Koyu kahve tayt ve sevimli pembe ev terlikleri
   drawLegsAndSlippers(ctx, mood, t);
-
-  // 3. Arka kol (mood'a göre)
   drawBackArm(ctx, mood, t);
-
-  // 4. Krem-kahve yatay çizgili ev kazağı
   drawStripedTop(ctx, breath);
-
-  // 5. Boyun ve yüz (ela gözler, allık, altın halka küpe, gülümseme)
   drawFaceAndFrontHair(ctx, mood, t, breath);
-
-  // 6. Ön kol (mood'a göre)
   drawFrontArm(ctx, mood, t);
-
-  // 7. Konuşma balonu (her zaman okunaklı yönde)
   drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
 
   ctx.restore();
@@ -72,31 +59,39 @@ export function drawSude(ctx, sude, options = {}) {
 function drawBackHair(ctx, breath) {
   ctx.save();
   ctx.translate(0, breath * 0.5);
-  ctx.fillStyle = SUDE_COLORS.hairBase;
-  ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.4;
 
-  // Omuzlara dökülen dalgalı saç silüeti
+  const hairGrad = ctx.createLinearGradient(0, -115, 0, -42);
+  hairGrad.addColorStop(0, SUDE_COLORS.hairShadow);
+  hairGrad.addColorStop(0.45, SUDE_COLORS.hairBase);
+  hairGrad.addColorStop(1, SUDE_COLORS.hairHighlight);
+
+  ctx.fillStyle = hairGrad;
+  ctx.strokeStyle = SUDE_COLORS.outline;
+  ctx.lineWidth = 2.1;
+
+  // S-kıvrımlı omuzdan aşağı dalgalı saç silüeti
   ctx.beginPath();
-  ctx.moveTo(-19, -98);
-  ctx.quadraticCurveTo(-28, -76, -24, -56);
-  ctx.quadraticCurveTo(-22, -46, -15, -44);
-  ctx.lineTo(14, -44);
-  ctx.quadraticCurveTo(22, -48, 22, -62);
-  ctx.quadraticCurveTo(24, -84, 15, -104);
-  ctx.quadraticCurveTo(0, -118, -19, -98);
+  ctx.moveTo(-17, -100);
+  ctx.bezierCurveTo(-28, -86, -22, -68, -25, -54);
+  ctx.quadraticCurveTo(-22, -43, -13, -43);
+  ctx.lineTo(13, -43);
+  ctx.quadraticCurveTo(22, -45, 22, -57);
+  ctx.bezierCurveTo(24, -74, 21, -92, 14, -106);
+  ctx.quadraticCurveTo(0, -118, -17, -100);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Altın-karamel saç ışıltı dalgaları
+  // Altın-karamel saç ışıltı bukleleri
   ctx.strokeStyle = SUDE_COLORS.hairHighlight;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.moveTo(-17, -76);
-  ctx.quadraticCurveTo(-21, -62, -16, -49);
-  ctx.moveTo(-11, -72);
-  ctx.quadraticCurveTo(-14, -59, -10, -48);
+  ctx.moveTo(-17, -79);
+  ctx.bezierCurveTo(-22, -68, -18, -58, -16, -47);
+  ctx.moveTo(-11, -74);
+  ctx.bezierCurveTo(-15, -62, -11, -54, -10, -46);
+  ctx.moveTo(15, -75);
+  ctx.quadraticCurveTo(18, -60, 14, -47);
   ctx.stroke();
   ctx.restore();
 }
@@ -104,48 +99,39 @@ function drawBackHair(ctx, breath) {
 function drawLegsAndSlippers(ctx, mood, t) {
   ctx.save();
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.3;
+  ctx.lineWidth = 2.1;
 
   const isWalking = mood === 'walk';
   const stride = isWalking ? Math.sin(t * 7.5) * 0.34 : 0;
 
-  // Sol (arka) bacak
-  ctx.save();
-  ctx.translate(-6, -45);
-  ctx.rotate(-stride);
-  ctx.fillStyle = SUDE_COLORS.leggings;
-  ctx.beginPath();
-  ctx.roundRect(-4.5, 0, 9, 40, 4);
-  ctx.fill();
-  ctx.stroke();
+  for (const [hx, angle] of [[-5.5, -stride], [5.5, stride]]) {
+    ctx.save();
+    ctx.translate(hx, -46);
+    ctx.rotate(angle);
 
-  ctx.fillStyle = SUDE_COLORS.shirtCream;
-  ctx.fillRect(-3.5, 35, 7, 5);
-  ctx.fillStyle = SUDE_COLORS.slipper;
-  ctx.beginPath();
-  ctx.ellipse(1.5, 42, 8.5, 4.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+    // Doğal incelen bacak formu
+    ctx.fillStyle = SUDE_COLORS.leggings;
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(5, 0);
+    ctx.quadraticCurveTo(4.6, 20, 3.6, 40);
+    ctx.lineTo(-3.6, 40);
+    ctx.quadraticCurveTo(-4.6, 20, -5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Sağ (ön) bacak
-  ctx.save();
-  ctx.translate(6, -45);
-  ctx.rotate(stride);
-  ctx.fillStyle = SUDE_COLORS.leggings;
-  ctx.beginPath();
-  ctx.roundRect(-4.5, 0, 9, 40, 4);
-  ctx.fill();
-  ctx.stroke();
+    // Çorap ucu & pembe ev terliği
+    ctx.fillStyle = SUDE_COLORS.shirtCream;
+    ctx.fillRect(-3.4, 36, 6.8, 4.5);
 
-  ctx.fillStyle = SUDE_COLORS.shirtCream;
-  ctx.fillRect(-3.5, 35, 7, 5);
-  ctx.fillStyle = SUDE_COLORS.slipper;
-  ctx.beginPath();
-  ctx.ellipse(1.5, 42, 8.5, 4.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+    ctx.fillStyle = SUDE_COLORS.slipper;
+    ctx.beginPath();
+    ctx.ellipse(1.8, 43, 8.6, 4.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -154,28 +140,38 @@ function drawStripedTop(ctx, breath) {
   ctx.save();
   ctx.translate(0, breath * 0.4);
 
+  // Doğal omuz ve bel kıvrımlı kazak formu
   ctx.beginPath();
-  ctx.moveTo(-11, -79);
-  ctx.lineTo(11, -79);
-  ctx.quadraticCurveTo(15, -62, 13, -44);
-  ctx.lineTo(-13, -44);
-  ctx.quadraticCurveTo(-15, -62, -11, -79);
+  ctx.moveTo(-12, -79);
+  ctx.quadraticCurveTo(0, -82, 12, -79);
+  ctx.quadraticCurveTo(15.5, -68, 12.5, -56);
+  ctx.quadraticCurveTo(14.5, -49, 13.5, -44);
+  ctx.lineTo(-13.5, -44);
+  ctx.quadraticCurveTo(-14.5, -49, -12.5, -56);
+  ctx.quadraticCurveTo(-15.5, -68, -12, -79);
   ctx.closePath();
 
-  // Yatay çizgi deseni için clip
   ctx.save();
   ctx.clip();
   ctx.fillStyle = SUDE_COLORS.shirtCream;
-  ctx.fillRect(-18, -82, 36, 42);
+  ctx.fillRect(-18, -83, 36, 42);
 
   ctx.fillStyle = SUDE_COLORS.shirtStripe;
-  for (let sy = -76; sy < -43; sy += 6.5) {
-    ctx.fillRect(-18, sy, 36, 2.8);
+  for (let sy = -76; sy < -43; sy += 6.2) {
+    ctx.fillRect(-18, sy, 36, 2.7);
   }
+
+  // Yumuşak yan gölge
+  const shade = ctx.createLinearGradient(-15, 0, 15, 0);
+  shade.addColorStop(0, 'rgba(74, 53, 37, 0.14)');
+  shade.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
+  shade.addColorStop(1, 'rgba(74, 53, 37, 0.12)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(-18, -83, 36, 42);
   ctx.restore();
 
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.3;
+  ctx.lineWidth = 2.1;
   ctx.stroke();
   ctx.restore();
 }
@@ -183,7 +179,7 @@ function drawStripedTop(ctx, breath) {
 function drawBackArm(ctx, mood, t) {
   ctx.save();
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
 
   if (mood === 'wave') {
     const wave = Math.sin(t * 7) * 0.22;
@@ -192,11 +188,10 @@ function drawBackArm(ctx, mood, t) {
     drawStripedSleeve(ctx, 0, 0, 24);
     ctx.fillStyle = SUDE_COLORS.skin;
     ctx.beginPath();
-    ctx.arc(25, 0, 4.2, 0, Math.PI * 2);
+    ctx.ellipse(25, 0, 4.2, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (mood === 'caught') {
-    // Belde el
     ctx.translate(11, -74);
     drawStripedSleeve(ctx, 0, 0, 14, 0.7);
     ctx.fillStyle = SUDE_COLORS.skin;
@@ -211,7 +206,7 @@ function drawBackArm(ctx, mood, t) {
     drawStripedSleeve(ctx, 0, 0, 21);
     ctx.fillStyle = SUDE_COLORS.skin;
     ctx.beginPath();
-    ctx.arc(22, 0, 3.8, 0, Math.PI * 2);
+    ctx.arc(22, 0, 3.7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -221,23 +216,23 @@ function drawBackArm(ctx, mood, t) {
 function drawFrontArm(ctx, mood, t) {
   ctx.save();
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
 
   if (mood === 'caught') {
     ctx.translate(-11, -74);
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(-13, 10, -5, 22);
-    ctx.lineWidth = 7.5;
+    ctx.lineWidth = 7.2;
     ctx.strokeStyle = SUDE_COLORS.shirtCream;
     ctx.stroke();
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.0;
     ctx.strokeStyle = SUDE_COLORS.outline;
     ctx.stroke();
 
     ctx.fillStyle = SUDE_COLORS.skin;
     ctx.beginPath();
-    ctx.arc(-4, 22, 4, 0, Math.PI * 2);
+    ctx.arc(-4, 22, 3.9, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else {
@@ -252,7 +247,7 @@ function drawFrontArm(ctx, mood, t) {
     drawStripedSleeve(ctx, 0, 0, 22);
     ctx.fillStyle = SUDE_COLORS.skin;
     ctx.beginPath();
-    ctx.arc(23, 0, 4, 0, Math.PI * 2);
+    ctx.arc(23, 0, 3.9, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -264,18 +259,18 @@ function drawStripedSleeve(ctx, x, y, len, angle = 0) {
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.beginPath();
-  ctx.roundRect(0, -4, len, 8, 4);
+  ctx.roundRect(0, -3.8, len, 7.6, 3.8);
   ctx.save();
   ctx.clip();
   ctx.fillStyle = SUDE_COLORS.shirtCream;
   ctx.fillRect(0, -5, len, 10);
   ctx.fillStyle = SUDE_COLORS.shirtStripe;
   for (let sx = 4; sx < len; sx += 6) {
-    ctx.fillRect(sx, -5, 2.5, 10);
+    ctx.fillRect(sx, -5, 2.4, 10);
   }
   ctx.restore();
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.0;
   ctx.stroke();
   ctx.restore();
 }
@@ -284,45 +279,55 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
   ctx.save();
   ctx.translate(0, -93 + breath * 0.7);
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.3;
+  ctx.lineWidth = 2.0;
 
-  // Boyun
+  // Boyun & hafif köprücük gölgesi
   ctx.fillStyle = SUDE_COLORS.skinShadow;
-  ctx.fillRect(-4, 9, 8, 8);
+  ctx.fillRect(-3.8, 9, 7.6, 8);
 
-  // Yüz ovali
-  ctx.fillStyle = SUDE_COLORS.skin;
+  // Yüz ten gradyanı ve hafif çene hattı
+  const skinGrad = ctx.createRadialGradient(2, -3, 2, 0, 1, 16);
+  skinGrad.addColorStop(0, '#f4cfb6');
+  skinGrad.addColorStop(0.75, SUDE_COLORS.skin);
+  skinGrad.addColorStop(1, SUDE_COLORS.skinShadow);
+
+  ctx.fillStyle = skinGrad;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 14.5, 15.5, 0, 0, Math.PI * 2);
+  ctx.moveTo(0, -15);
+  ctx.bezierCurveTo(14, -15, 14.5, -2, 12.2, 8);
+  ctx.quadraticCurveTo(6.5, 15.5, 0.5, 15.5);
+  ctx.quadraticCurveTo(-6.5, 15.5, -12, 8);
+  ctx.bezierCurveTo(-14.5, -2, -14, -15, 0, -15);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Kulak ve altın halka küpe
+  // Kulak & parlayan altın halka küpe
   ctx.fillStyle = SUDE_COLORS.skin;
   ctx.beginPath();
-  ctx.arc(-13.5, 2, 3.3, 0, Math.PI * 2);
+  ctx.arc(-13.2, 1.8, 3.1, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.strokeStyle = SUDE_COLORS.gold;
   ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.arc(-13.5, 6.2, 3.2, 0, Math.PI * 2);
+  ctx.arc(-13.2, 6.0, 3.3, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Yumuşak pembe allık
+  // Yumuşak doğal allık
   ctx.fillStyle = SUDE_COLORS.blush;
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = 0.42;
   ctx.beginPath();
-  ctx.ellipse(-6, 4.5, 4.2, 2.4, 0, 0, Math.PI * 2);
-  ctx.ellipse(8.5, 4.5, 4.2, 2.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(-6.2, 4.2, 4.0, 2.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(8.2, 4.2, 4.0, 2.2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  // Gözler (doğal göz kırpma)
-  const blink = (t % 4.5) > 4.34;
+  // Badem şeklinde kirpikli ela-kahve gözler
+  const blink = t % 4.5 > 4.34;
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 1.7;
+  ctx.lineWidth = 1.6;
 
   if (blink) {
     ctx.beginPath();
@@ -331,20 +336,41 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
     ctx.stroke();
   } else {
     for (const ex of [-3.5, 6.8]) {
+      // Göz akı
+      ctx.fillStyle = '#fffcf8';
+      ctx.beginPath();
+      ctx.ellipse(ex, -1.2, 3.4, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ela-kahve iris + koyu göz bebeği
       ctx.fillStyle = SUDE_COLORS.eye;
       ctx.beginPath();
-      ctx.arc(ex, -1.2, 2.6, 0, Math.PI * 2);
+      ctx.arc(ex + 0.2, -1.2, 2.0, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.fillStyle = '#24150c';
+      ctx.beginPath();
+      ctx.arc(ex + 0.3, -1.2, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Üst kirpik çizgisi
+      ctx.strokeStyle = SUDE_COLORS.outline;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ex, -0.8, 3.3, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+
+      // Işık parıltısı
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ex + 0.8, -2.1, 0.9, 0, Math.PI * 2);
+      ctx.arc(ex + 0.9, -2.0, 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   // Kaşlar
   ctx.strokeStyle = SUDE_COLORS.hairShadow;
-  ctx.lineWidth = 1.7;
+  ctx.lineWidth = 1.6;
   if (mood === 'caught') {
     ctx.beginPath();
     ctx.moveTo(-6.5, -6.5);
@@ -354,22 +380,30 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
     ctx.stroke();
   } else {
     ctx.beginPath();
-    ctx.moveTo(-6.5, -5.5);
-    ctx.quadraticCurveTo(-3.5, -7.2, -0.5, -5.5);
-    ctx.moveTo(3.8, -5.5);
-    ctx.quadraticCurveTo(6.8, -7.2, 9.8, -5.5);
+    ctx.moveTo(-6.5, -5.4);
+    ctx.quadraticCurveTo(-3.5, -7.2, -0.5, -5.4);
+    ctx.moveTo(3.8, -5.4);
+    ctx.quadraticCurveTo(6.8, -7.2, 9.8, -5.4);
     ctx.stroke();
   }
 
-  // Minik burun & gülümseme
-  ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 1.5;
+  // Burun köprüsü & ucu
+  ctx.strokeStyle = SUDE_COLORS.skinShadow;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(2.2, 2.2, 1.3, -0.3, Math.PI * 0.8);
+  ctx.moveTo(1.8, -1);
+  ctx.lineTo(2.4, 2.0);
   ctx.stroke();
 
+  ctx.strokeStyle = SUDE_COLORS.outline;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(2.2, 2.3, 1.3, -0.2, Math.PI * 0.85);
+  ctx.stroke();
+
+  // Doğal dudaklar
   ctx.strokeStyle = SUDE_COLORS.lip;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.0;
   if (mood === 'caught') {
     ctx.beginPath();
     ctx.arc(2, 9.2, 3.2, Math.PI + 0.3, -0.3);
@@ -383,12 +417,21 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
     ctx.beginPath();
     ctx.arc(2, 6.2, 4.1, 0.18, Math.PI - 0.18);
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.arc(2.5, 8.1, 1.1, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Ön ortadan ayrılmış dalgalı saç perçemleri
-  ctx.fillStyle = SUDE_COLORS.hairBase;
+  // Ön ortadan ayrılmış yüz çerçeveleyen dalgalı saç perçemleri
+  const frontHairGrad = ctx.createLinearGradient(0, -16, 0, 12);
+  frontHairGrad.addColorStop(0, SUDE_COLORS.hairShadow);
+  frontHairGrad.addColorStop(0.5, SUDE_COLORS.hairBase);
+  frontHairGrad.addColorStop(1, SUDE_COLORS.hairHighlight);
+
+  ctx.fillStyle = frontHairGrad;
   ctx.strokeStyle = SUDE_COLORS.outline;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
   ctx.moveTo(1, -15.5);
   ctx.quadraticCurveTo(-13, -15, -16, -2);

@@ -91,11 +91,17 @@ export class RobotVacuum extends BaseEntity {
 
     const poufs = context.poufs || [];
     for (const pouf of poufs) {
+      if (!rectsOverlap(this, pouf)) continue;
+      if (this.dir > 0) {
+        this.x = Math.max(this.minX, pouf.x - this.w - 1);
+      } else {
+        this.x = Math.min(this.maxX - this.w, pouf.x + pouf.w + 1);
+      }
       if (rectsOverlap(this, pouf)) {
         this.x = prevX;
-        this.dir *= -1;
-        break;
       }
+      this.dir *= -1;
+      break;
     }
   }
 

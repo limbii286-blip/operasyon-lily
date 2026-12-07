@@ -343,12 +343,14 @@ export class Game {
     }
 
     const activeGates = gates.filter((g) => g.openProgress < 0.85);
+    const vacuums = this.entities.filter((e) => e instanceof RobotVacuum);
     const solidPlatforms = [
       ...this.platforms,
       ...couches,
       ...movingPlatforms,
       ...activeGates,
     ];
+    const pushBlockers = [...solidPlatforms, ...vacuums];
 
     const preVy = this.lily.vy;
     this.lily.update(
@@ -357,6 +359,7 @@ export class Game {
       solidPlatforms,
       this.worldBounds,
       pushables,
+      pushBlockers,
     );
 
     // Yaylı koltuk minderi sıçrama kontrolü
