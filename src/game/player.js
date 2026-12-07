@@ -128,7 +128,11 @@ export class Lily {
     const maxSpeed = this.isPushing ? PHYSICS.pushSpeed : baseMove;
     if (moveDir !== 0) {
       this.facing = moveDir;
-      const pull = this.isPushing ? externalPullVx * 0.45 : externalPullVx;
+      const pull = this.isPushing
+        ? externalPullVx * 0.55
+        : this.onGround
+          ? externalPullVx
+          : externalPullVx * 0.85;
       const targetVx = moveDir * maxSpeed + pull;
       const accel = this.onGround ? 18 : 11;
       this.vx += (targetVx - this.vx) * Math.min(1, accel * dt);

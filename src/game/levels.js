@@ -84,7 +84,7 @@ export const LEVELS = [
       { x: 745, y: 240, w: 155, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 455, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 9.5, ringDuration: 3.4, pullStrength: 130 },
+      { type: 'front_door', x: 455, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.4, ringDuration: 3.8, pullStrength: 205 },
       { type: 'bouncy_couch', x: 245, y: 418, w: 136, h: 48 },
       { type: 'falling_pillow', x: 583, y: 131, w: 60, h: 34, targetY: 432 },
     ],
@@ -122,6 +122,7 @@ export const LEVELS = [
       { x: 725, y: 238, w: 140, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 500, y: 344, w: 68, h: 122, firstDelay: 3.8, interval: 8.6, ringDuration: 3.8, pullStrength: 205 },
       { type: 'creaky_floor', x: 185, y: 458, w: 68, h: 10 },
       { type: 'creaky_floor', x: 335, y: 458, w: 68, h: 10 },
       { type: 'grumpy_cat', x: 284, y: 219, w: 56, h: 36 },
@@ -172,6 +173,7 @@ export const LEVELS = [
       { x: 780, y: 320, w: 160, h: 20, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.6, interval: 8.4, ringDuration: 3.9, pullStrength: 208 },
       {
         type: 'moving_platform',
         startX: 255,
@@ -245,6 +247,7 @@ export const LEVELS = [
       { x: 740, y: 224, w: 155, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 470, y: 344, w: 68, h: 122, firstDelay: 3.8, interval: 8.4, ringDuration: 3.9, pullStrength: 210 },
       { type: 'creaky_floor', x: 180, y: 458, w: 64, h: 10 },
       { type: 'creaky_floor', x: 390, y: 458, w: 64, h: 10 },
       { type: 'creaky_floor', x: 560, y: 458, w: 64, h: 10 },
@@ -295,7 +298,7 @@ export const LEVELS = [
       { x: 765, y: 232, w: 165, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.0, interval: 9.0, ringDuration: 3.6, pullStrength: 135 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.6, interval: 8.2, ringDuration: 4.0, pullStrength: 212 },
       { type: 'creaky_floor', x: 162, y: 458, w: 64, h: 10 },
       { type: 'grumpy_cat', x: 268, y: 154, w: 56, h: 36 },
       { type: 'pouf', x: 270, y: 416, w: 58, h: 50 },
@@ -371,6 +374,7 @@ export const LEVELS = [
       { x: 882, y: 394, w: 62, h: 16, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.2, ringDuration: 4.0, pullStrength: 212 },
       { type: 'bouncy_couch', x: 180, y: 418, w: 100, h: 48 },
       {
         type: 'timed_switch',
@@ -437,7 +441,7 @@ export const LEVELS = [
       { x: 755, y: 320, w: 185, h: 20, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.5, interval: 8.8, ringDuration: 3.6, pullStrength: 135 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.6, interval: 8.0, ringDuration: 4.0, pullStrength: 214 },
       { type: 'bouncy_couch', x: 165, y: 418, w: 105, h: 48 },
       // Yüksek raftaki puf: itilip yere düşürülmeli!
       { type: 'pouf', x: 295, y: 200, w: 58, h: 50 },
@@ -503,6 +507,7 @@ export const LEVELS = [
       { x: 720, y: 135, w: 200, h: 20, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 445, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.0, ringDuration: 4.0, pullStrength: 215 },
       { type: 'creaky_floor', x: 175, y: 458, w: 64, h: 10 },
       { type: 'creaky_floor', x: 350, y: 458, w: 64, h: 10 },
       { type: 'creaky_floor', x: 525, y: 458, w: 64, h: 10 },
@@ -572,7 +577,7 @@ export const LEVELS = [
       { x: 785, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.0, interval: 8.5, ringDuration: 3.8, pullStrength: 140 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 7.8, ringDuration: 4.1, pullStrength: 216 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       { type: 'pouf', x: 295, y: 190, w: 58, h: 50 },
       { type: 'creaky_floor', x: 245, y: 458, w: 56, h: 10 },
@@ -657,7 +662,7 @@ export const LEVELS = [
       { x: 725, y: 165, w: 120, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 9.0, ringDuration: 3.5, pullStrength: 135 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 8.0, ringDuration: 4.0, pullStrength: 214 },
       { type: 'pouf', x: 165, y: 416, w: 58, h: 50 },
       { type: 'creaky_floor', x: 305, y: 458, w: 64, h: 10 },
       { type: 'grumpy_cat', x: 415, y: 430, w: 56, h: 36 },
@@ -707,6 +712,7 @@ export const LEVELS = [
       { x: 780, y: 225, w: 155, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.0, ringDuration: 4.0, pullStrength: 215 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 105, h: 48 },
       {
         type: 'timed_switch',
@@ -773,7 +779,7 @@ export const LEVELS = [
       { x: 690, y: 322, w: 250, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 185, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.8, ringDuration: 3.5, pullStrength: 130 },
+      { type: 'front_door', x: 185, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 7.8, ringDuration: 4.0, pullStrength: 216 },
       { type: 'pouf', x: 280, y: 416, w: 58, h: 50 },
       {
         type: 'robot_vacuum',
@@ -848,6 +854,7 @@ export const LEVELS = [
       { x: 685, y: 320, w: 245, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 7.8, ringDuration: 4.1, pullStrength: 218 },
       { type: 'bouncy_couch', x: 155, y: 418, w: 105, h: 48 },
       { type: 'pouf', x: 210, y: 190, w: 58, h: 50 },
       {
@@ -904,7 +911,7 @@ export const LEVELS = [
       { x: 785, y: 210, w: 150, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 7.8, ringDuration: 3.5, pullStrength: 140 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.1, pullStrength: 220 },
       {
         type: 'timed_switch',
         x: 555,
@@ -988,7 +995,7 @@ export const LEVELS = [
       { x: 790, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.0, interval: 8.2, ringDuration: 3.6, pullStrength: 140 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       { type: 'pouf', x: 235, y: 185, w: 58, h: 50 },
       { type: 'creaky_floor', x: 260, y: 458, w: 58, h: 10 },
@@ -1111,7 +1118,7 @@ export const LEVELS = [
       { x: 750, y: 275, w: 120, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 9.0, ringDuration: 3.4, pullStrength: 130 },
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 8.0, ringDuration: 4.0, pullStrength: 218 },
       { type: 'dad_feeder', x: 745, y: 344, w: 150, h: 122, snackKind: 'borek', firstDelay: 2.2, sneakInterval: 5.2 },
       { type: 'bouncy_couch', x: 255, y: 418, w: 105, h: 48 },
       { type: 'creaky_floor', x: 380, y: 458, w: 64, h: 10 },
@@ -1163,6 +1170,7 @@ export const LEVELS = [
       { x: 755, y: 275, w: 115, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.0, ringDuration: 4.1, pullStrength: 218 },
       { type: 'dad_feeder', x: 745, y: 344, w: 150, h: 122, snackKind: 'meatball', firstDelay: 2.0, sneakInterval: 5.0 },
       { type: 'bouncy_couch', x: 155, y: 418, w: 105, h: 48 },
       { type: 'pouf', x: 225, y: 190, w: 58, h: 50 },
@@ -1229,7 +1237,7 @@ export const LEVELS = [
       { x: 780, y: 245, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.5, ringDuration: 3.5, pullStrength: 135 },
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.1, pullStrength: 220 },
       { type: 'dad_feeder', x: 745, y: 344, w: 150, h: 122, snackKind: 'pizza', firstDelay: 2.0, sneakInterval: 4.8 },
       { type: 'bouncy_couch', x: 260, y: 418, w: 105, h: 48 },
       { type: 'creaky_floor', x: 425, y: 458, w: 60, h: 10 },
@@ -1335,7 +1343,7 @@ export const LEVELS = [
       { x: 760, y: 245, w: 170, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.5, ringDuration: 3.4, pullStrength: 135 },
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.1, pullStrength: 220 },
       { type: 'bouncy_couch', x: 260, y: 418, w: 105, h: 48 },
       { type: 'seyhan_guard', x: 660, y: 340, w: 58, h: 126, visionRange: 250, firstDelay: 2.2 },
       {
@@ -1390,6 +1398,7 @@ export const LEVELS = [
       { x: 745, y: 225, w: 185, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 165, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 7.8, ringDuration: 4.1, pullStrength: 220 },
       { type: 'pouf', x: 235, y: 416, w: 58, h: 50 },
       {
         type: 'robot_vacuum',
@@ -1457,6 +1466,7 @@ export const LEVELS = [
       { x: 780, y: 245, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 165, y: 418, w: 105, h: 48 },
       { type: 'grumpy_cat', x: 380, y: 430, w: 56, h: 36 },
       { type: 'seyhan_guard', x: 590, y: 340, w: 58, h: 126, visionRange: 215, firstDelay: 2.5 },
@@ -1524,7 +1534,7 @@ export const LEVELS = [
       { x: 765, y: 225, w: 165, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.2, ringDuration: 3.5, pullStrength: 138 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       {
         type: 'timed_switch',
@@ -1599,6 +1609,7 @@ export const LEVELS = [
       { x: 675, y: 315, w: 255, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 155, y: 418, w: 105, h: 48 },
       { type: 'pouf', x: 215, y: 190, w: 58, h: 50 },
       { type: 'creaky_floor', x: 295, y: 458, w: 62, h: 10 },
@@ -1656,7 +1667,7 @@ export const LEVELS = [
       { x: 760, y: 220, w: 170, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.0, interval: 7.5, ringDuration: 3.5, pullStrength: 142 },
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.0, interval: 7.2, ringDuration: 4.3, pullStrength: 224 },
       { type: 'bouncy_couch', x: 160, y: 418, w: 105, h: 48 },
       {
         type: 'robot_vacuum',
@@ -1707,7 +1718,7 @@ export const LEVELS = [
       { x: 780, y: 245, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.2, ringDuration: 3.5, pullStrength: 138 },
+      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.3, pullStrength: 224 },
       { type: 'bouncy_couch', x: 260, y: 418, w: 105, h: 48 },
       { type: 'creaky_floor', x: 380, y: 458, w: 58, h: 10 },
       { type: 'grumpy_cat', x: 470, y: 430, w: 56, h: 36 },

@@ -635,9 +635,9 @@ export class SeyhanGuard extends BaseEntity {
 export class FrontDoor extends BaseEntity {
   constructor(x, y, w = 68, h = 122, props = {}) {
     super('front_door', x, y, w, h, {
-      interval: props.interval ?? 9.5,
-      ringDuration: props.ringDuration ?? 3.6,
-      pullStrength: props.pullStrength ?? 135,
+      interval: props.interval ?? 8.2,
+      ringDuration: props.ringDuration ?? 4.0,
+      pullStrength: props.pullStrength ?? 215,
       timer: props.firstDelay ?? 3.5,
       ringing: false,
       ringTimer: 0,
