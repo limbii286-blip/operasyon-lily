@@ -45,14 +45,44 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  drawBackHair(ctx, breath);
+  const headSprite = assets?.get('sude_head');
+
+  if (!headSprite) {
+    drawBackHair(ctx, breath);
+  }
   drawLegsAndSlippers(ctx, mood, t);
   drawBackArm(ctx, mood, t);
   drawStripedTop(ctx, breath);
-  drawFaceAndFrontHair(ctx, mood, t, breath);
+  if (headSprite) {
+    drawPortraitHead(ctx, headSprite, facing, mood, breath);
+  } else {
+    drawFaceAndFrontHair(ctx, mood, t, breath);
+  }
   drawFrontArm(ctx, mood, t);
   drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
 
+  ctx.restore();
+}
+
+function drawPortraitHead(ctx, headSprite, facing, mood, breath) {
+  ctx.save();
+  ctx.translate(0, -96 + breath * 0.7);
+  // Yüzün her iki yönde de doğal görünmesi için hafif tersleme kontrolü
+  if (facing === -1) {
+    ctx.scale(-1, 1);
+  }
+  const size = 50;
+  ctx.drawImage(headSprite, -size / 2, -size / 2, size, size);
+
+  if (mood === 'caught') {
+    ctx.fillStyle = COLORS.danger;
+    ctx.strokeStyle = '#fff9ee';
+    ctx.lineWidth = 2.5;
+    ctx.font = 'bold 16px Nunito, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeText('!', 22, -16);
+    ctx.fillText('!', 22, -16);
+  }
   ctx.restore();
 }
 

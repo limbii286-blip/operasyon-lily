@@ -9,6 +9,7 @@ export const SPRITE_MANIFEST = {
   lily_run: 'assets/sprites/lily_run.png',
   lily_jump: 'assets/sprites/lily_jump.png',
   lily_sleep: 'assets/sprites/lily_sleep.png',
+  sude_head: 'assets/sprites/sude_head.png',
   pouf: 'assets/sprites/pouf.png',
   robot_vacuum: 'assets/sprites/robot_vacuum.png',
   bouncy_couch: 'assets/sprites/bouncy_couch.png',
@@ -51,15 +52,21 @@ export class AssetManager {
   #tryLoadImage(key, src) {
     return new Promise((resolve) => {
       const img = new Image();
+      let triedFallback = false;
       img.onload = () => {
         this.images.set(key, img);
         resolve();
       };
       img.onerror = () => {
+        if (!triedFallback) {
+          triedFallback = true;
+          img.src = `./public/${src}`;
+          return;
+        }
         this.images.set(key, null);
         resolve();
       };
-      img.src = src;
+      img.src = `./${src}`;
     });
   }
 
