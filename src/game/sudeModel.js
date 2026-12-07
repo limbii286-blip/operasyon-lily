@@ -15,15 +15,15 @@ export function drawSude(ctx, sude, options = {}) {
   const facing = sude.facing === -1 ? -1 : 1;
   const t = sude.animTime || 0;
 
-  const sprite = assets?.get(`sude_${mood}`);
+  const spriteKey =
+    mood === 'caught' || mood === 'peek'
+      ? 'sude_caught'
+      : mood === 'walk' || mood === 'check' || mood === 'home'
+        ? 'sude_walk'
+        : 'sude_idle';
+  const sprite = assets?.get(spriteKey) ?? assets?.get('sude_idle');
   if (sprite) {
-    const w = 68 * renderScale;
-    const h = 132 * renderScale;
-    ctx.save();
-    ctx.translate(sude.x, sude.y);
-    ctx.scale(facing, 1);
-    ctx.drawImage(sprite, -w / 2, -h, w, h);
-    ctx.restore();
+    drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale });
     return;
   }
 
@@ -45,44 +45,78 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  const headSprite = assets?.get('sude_head');
-
-  if (!headSprite) {
-    drawBackHair(ctx, breath);
-  }
+  drawBackHair(ctx, breath);
   drawLegsAndSlippers(ctx, mood, t);
   drawBackArm(ctx, mood, t);
   drawStripedTop(ctx, breath);
-  if (headSprite) {
-    drawPortraitHead(ctx, headSprite, facing, mood, breath);
-  } else {
-    drawFaceAndFrontHair(ctx, mood, t, breath);
-  }
+  drawFaceAndFrontHair(ctx, mood, t, breath);
   drawFrontArm(ctx, mood, t);
   drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
 
   ctx.restore();
 }
 
-function drawPortraitHead(ctx, headSprite, facing, mood, breath) {
+function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale }) {
   ctx.save();
-  ctx.translate(0, -96 + breath * 0.7);
-  // Yüzün her iki yönde de doğal görünmesi için hafif tersleme kontrolü
-  if (facing === -1) {
-    ctx.scale(-1, 1);
+  ctx.fillStyle = COLORS.shadow;
+  ctx.beginPath();
+  ctx.ellipse(sude.x, sude.y + 1, 24 * renderScale, 5.5 * renderScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
+  const isCaught = mood === 'caught' || mood === 'peek';
+
+  let bobY = 0;
+  let tilt = 0;
+  let sy = 1;
+
+  if (isWalking) {
+    bobY = -Math.abs(Math.sin(t * 8)) * 4.5 * renderScale;
+    tilt = Math.sin(t * 8) * 0.045;
+    sy = 1 + Math.sin(t * 16) * 0.015;
+  } else if (isCaught) {
+    tilt = Math.sin(t * 6) * 0.02;
+  } else {
+    sy = 1 + Math.sin(t * 2.6) * 0.012;
+    if (mood === 'wave') {
+      tilt = Math.sin(t * 5.2) * 0.03;
+    }
   }
-  const size = 50;
-  ctx.drawImage(headSprite, -size / 2, -size / 2, size, size);
+
+  const targetH = 128;
+  const aspect = sprite.naturalWidth && sprite.naturalHeight ? sprite.naturalWidth / sprite.naturalHeight : 0.45;
+  const targetW = targetH * aspect;
+
+  ctx.save();
+  ctx.translate(sude.x, sude.y + bobY);
+  ctx.scale(facing * renderScale, renderScale);
+
+  ctx.save();
+  ctx.scale(1, sy);
+  ctx.rotate(tilt);
+  ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+  ctx.restore();
 
   if (mood === 'caught') {
+    ctx.save();
+    if (facing === -1) {
+      ctx.scale(-1, 1);
+    }
     ctx.fillStyle = COLORS.danger;
     ctx.strokeStyle = '#fff9ee';
     ctx.lineWidth = 2.5;
     ctx.font = 'bold 16px Nunito, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeText('!', 22, -16);
-    ctx.fillText('!', 22, -16);
+    ctx.strokeText('!', 22, -112);
+    ctx.fillText('!', 22, -112);
+    ctx.restore();
   }
+
+  ctx.save();
+  ctx.translate(0, -14);
+  drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
+  ctx.restore();
   ctx.restore();
 }
 
