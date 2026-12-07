@@ -22,6 +22,7 @@ import {
   Pouf,
   PressurePad,
   RobotVacuum,
+  SeyhanGuard,
   TargetLoot,
   TimedSwitch,
   createEntityFromDef,
@@ -104,6 +105,7 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
+    this.activeCatcher = this.#pickCatcher(def);
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
@@ -228,6 +230,7 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
+    this.activeCatcher = this.#pickCatcher(def);
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
@@ -276,6 +279,7 @@ export class Game {
       caughtElapsed: this.sudeCaughtHold
         ? Math.max(0, (this.caughtCutsceneDuration || 2.8) - this.caughtModalDelay)
         : 0,
+      activeCatcher: this.activeCatcher,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -563,13 +567,27 @@ export class Game {
       ) {
         continue;
       }
+      const covers = [
+        ...pushables,
+        ...this.platforms.filter((p) => p.kind === 'counter'),
+      ];
       entity.update(dt, {
         poufs: [...pushables, ...activeGates],
         platforms: solidPlatforms,
+        covers,
         lily: this.lily,
         lilyInBed: inBed,
         sudeActive: this.state === GAME_STATES.ESCAPE || this.sudeInvestigating,
       });
+      if (entity instanceof SeyhanGuard && entity.spottedLily) {
+        this.activeCatcher = 'seyhan';
+        this.#loseLevel(
+          "Seyhan seni mutfakta yakaladı! 'Mutfaktan çık Lily!'",
+          'Yandın!',
+          { bySude: true },
+        );
+        return;
+      }
       if (entity instanceof DadFeeder) {
         if (entity.justDroppedSnack && entity.droppedSnack) {
           this.audio.play('switch');
@@ -739,11 +757,12 @@ export class Game {
         this.lily.y + this.lily.h > 466 - 132;
 
       const isTimeUp = this.sudeArrivalReason === 'time';
+      const catcherName = this.#catcherDisplayName();
       if (sudeCaughtLily) {
         this.#loseLevel(
           isTimeUp
-            ? 'Süre doldu! Sude eve geldi ve seni yakaladı!'
-            : "Çok havladığın için Sude 'Lily, noldu?' diye geldi ve seni yakaladı!",
+            ? `Süre doldu! ${catcherName} eve geldi ve seni yakaladı!`
+            : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye geldi ve seni yakaladı!`,
           'Yandın!',
         );
         return;
@@ -757,8 +776,8 @@ export class Game {
         } else {
           this.#loseLevel(
             isTimeUp
-              ? 'Süre doldu! Sude eve geldi, operasyon yarım kaldı.'
-              : "Çok havladığın için Sude 'Lily, noldu?' diye odaya girdi ve seni yakaladı!",
+              ? `Süre doldu! ${catcherName} eve geldi, operasyon yarım kaldı.`
+              : `Çok havladığın için ${catcherName} 'Lily, noldu?' diye odaya girdi ve seni yakaladı!`,
             'Yandın!',
           );
           return;
@@ -766,7 +785,7 @@ export class Game {
       }
     }
 
-    // Kaçış geri sayımı, Sude'nin gerçek zamanlı yaklaşması ve yakalama kontrolü
+    // Kaçış geri sayımı, yakalayıcının gerçek zamanlı yaklaşması ve yakalama kontrolü
     if (this.state === GAME_STATES.ESCAPE) {
       this.escapeTimer -= dt;
       const progress = Math.min(
@@ -791,13 +810,14 @@ export class Game {
         Math.abs(lilyCenterX - this.sudeX) < 34 &&
         this.lily.y + this.lily.h > 466 - 132;
 
+      const catcherName = this.#catcherDisplayName();
       if (inBed) {
         this.#winLevel();
       } else if (sudeCaughtLily) {
-        this.#loseLevel('Sude seni yakaladı!');
+        this.#loseLevel(`${catcherName} seni yakaladı!`);
       } else if (this.escapeTimer <= 0) {
         this.escapeTimer = 0;
-        this.#loseLevel('Sude odaya girdi ve seni yakaladı!');
+        this.#loseLevel(`${catcherName} odaya girdi ve seni yakaladı!`);
       }
     }
 
@@ -836,6 +856,8 @@ export class Game {
         if (dist <= PHYSICS.barkRadius + 40 && entity.triggerDrop()) {
           this.#spawnSparkles(pilCx, pilCy, 8, '#8fb8ca');
         }
+      } else if (entity instanceof SeyhanGuard) {
+        entity.alertNow();
       }
     }
 
@@ -930,11 +952,28 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
+    this.activeCatcher = this.#pickCatcher(def);
     this.ui.showResult({
       won: false,
       title,
       reason,
     });
+  }
+
+  #pickCatcher(level) {
+    if (level?.catcher) return level.catcher;
+    const roll = Math.random();
+    if (roll < 0.7) return 'sude';
+    if (roll < 0.8) return 'selinay';
+    if (roll < 0.9) return 'erkan';
+    return 'seyhan';
+  }
+
+  #catcherDisplayName(character = this.activeCatcher) {
+    if (character === 'selinay') return 'Selinay';
+    if (character === 'erkan') return 'Erkan';
+    if (character === 'seyhan') return 'Seyhan';
+    return 'Sude';
   }
 
   #loadOutfit() {

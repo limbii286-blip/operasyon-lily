@@ -1,13 +1,56 @@
 import { COLORS, SUDE_COLORS } from './constants.js';
 import { drawContactShadow } from './depth25d.js';
 
+const CHARACTER_SPRITES = {
+  sude: {
+    idle: 'sude_idle',
+    walk: 'sude_walk',
+    walkNativeFacing: 1,
+    caught: 'sude_caught',
+    crouch_gingham: 'sude_caught_crouch',
+    crouch_natural: 'sude_caught_crouch_natural',
+    hold_gingham: 'sude_caught_hold',
+    hold_natural: 'sude_caught_hold_natural',
+  },
+  selinay: {
+    idle: 'selinay_idle',
+    walk: 'selinay_walk',
+    walkNativeFacing: 1,
+    caught: 'selinay_angry',
+    crouch_gingham: 'selinay_crouch_gingham',
+    crouch_natural: 'selinay_crouch_natural',
+    hold_gingham: 'selinay_hold_gingham',
+    hold_natural: 'selinay_hold_natural',
+  },
+  erkan: {
+    idle: 'dad_idle',
+    walk: 'erkan_walk',
+    walkNativeFacing: 1,
+    caught: 'erkan_angry',
+  },
+  seyhan: {
+    idle: 'seyhan_idle',
+    walk: 'seyhan_walk',
+    walkNativeFacing: -1,
+    caught: 'seyhan_angry',
+    crouch_gingham: 'seyhan_crouch_gingham',
+    crouch_natural: 'seyhan_crouch_natural',
+    hold_gingham: 'seyhan_hold_gingham',
+    hold_natural: 'seyhan_hold_natural',
+  },
+};
+
+export function hasCatcherHoldSprite(assets, character = 'sude', outfit = 'gingham') {
+  const cfg = CHARACTER_SPRITES[character] || CHARACTER_SPRITES.sude;
+  const key = outfit === 'natural' ? cfg.hold_natural : cfg.hold_gingham;
+  return Boolean(key && assets?.get(key));
+}
+
 /**
- * Sude karakterini (doğal insan oranları, omuzlardan dökülen katmanlı dalgalı kestane saçlar,
- * kirpikli ela-kahve badem gözler, altın halka küpeler, çizgili ev kazağı,
- * koyu kahve tayt ve pembe ev terlikleri) Cozy 2D kitap illüstrasyonu tarzında çizer.
+ * Sude (ve ailesi: Selinay, Erkan, Seyhan) karakterini Cozy 2.5D tarzında çizer.
  *
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ x: number, y: number, facing?: number, mood?: 'wave' | 'peek' | 'walk' | 'happy' | 'caught', animTime?: number, urgent?: boolean }} sude
+ * @param {{ x: number, y: number, facing?: number, mood?: 'wave' | 'peek' | 'walk' | 'happy' | 'caught' | 'check' | 'home', animTime?: number, urgent?: boolean, character?: 'sude' | 'selinay' | 'erkan' | 'seyhan' }} sude
  * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number }} [options]
  */
 export function drawSude(ctx, sude, options = {}) {
@@ -15,33 +58,32 @@ export function drawSude(ctx, sude, options = {}) {
   const mood = sude.mood || 'happy';
   const facing = sude.facing === -1 ? -1 : 1;
   const t = sude.animTime || 0;
+  const character = CHARACTER_SPRITES[sude.character] ? sude.character : 'sude';
+  const cfg = CHARACTER_SPRITES[character];
 
   const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
-  const idleSprite = assets?.get('sude_idle') ?? null;
-  const crouchKey =
-    sude.lilyOutfit === 'natural'
-      ? 'sude_caught_crouch_natural'
-      : 'sude_caught_crouch';
+  const idleSprite = assets?.get(cfg.idle) ?? assets?.get('sude_idle') ?? null;
+  const isNatural = sude.lilyOutfit === 'natural';
+  const crouchKey = isNatural ? cfg.crouch_natural : cfg.crouch_gingham;
+  const holdKeyDefault = isNatural ? cfg.hold_natural : cfg.hold_gingham;
+
   const isCrouchStage =
     mood === 'caught' &&
     sude.caughtHold &&
     (sude.caughtElapsed ?? 2.8) < 1.15 &&
-    Boolean(assets?.get(crouchKey));
-  const holdKey = isCrouchStage
-    ? crouchKey
-    : sude.lilyOutfit === 'natural'
-      ? 'sude_caught_hold_natural'
-      : 'sude_caught_hold';
+    Boolean(crouchKey && assets?.get(crouchKey));
+  const holdKey = isCrouchStage ? crouchKey : holdKeyDefault;
   const holdSprite =
-    mood === 'caught' && sude.caughtHold
-      ? (assets?.get(holdKey) ?? assets?.get('sude_caught_hold') ?? null)
+    mood === 'caught' && sude.caughtHold && holdKey
+      ? (assets?.get(holdKey) ?? null)
       : null;
+
   const spriteKey =
     mood === 'caught' || mood === 'peek'
-      ? 'sude_caught'
+      ? cfg.caught
       : isWalkingMood
-        ? 'sude_walk'
-        : 'sude_idle';
+        ? cfg.walk
+        : cfg.idle;
   const sprite = holdSprite ?? assets?.get(spriteKey) ?? idleSprite;
   if (sprite) {
     drawSudeSprite(ctx, sprite, sude, {
@@ -49,7 +91,9 @@ export function drawSude(ctx, sude, options = {}) {
       facing,
       t,
       renderScale,
+      character,
       idleSprite,
+      walkNativeFacing: cfg.walkNativeFacing ?? 1,
       isHoldPose: Boolean(holdSprite),
       isCrouchPose: isCrouchStage,
     });
@@ -84,7 +128,17 @@ function drawSudeSprite(
   ctx,
   sprite,
   sude,
-  { mood, facing, t, renderScale, idleSprite = null, isHoldPose = false, isCrouchPose = false },
+  {
+    mood,
+    facing,
+    t,
+    renderScale,
+    character = 'sude',
+    idleSprite = null,
+    walkNativeFacing = 1,
+    isHoldPose = false,
+    isCrouchPose = false,
+  },
 ) {
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const isCaught = mood === 'caught' || mood === 'peek';
@@ -109,8 +163,10 @@ function drawSudeSprite(
   const targetH = isCrouchPose ? 98 : 128;
 
   if (isWalking) {
-    // Adım (sude_walk) ve geçiş (sude_idle) kareleri arasında doğal geçiş
-    const activeSprite = Math.abs(strideWave) > 0.36 ? sprite : idleSprite || sprite;
+    // Adım (walk) ve geçiş (idle) kareleri arasında doğal geçiş
+    const useWalkFrame = Math.abs(strideWave) > 0.36;
+    const activeSprite = useWalkFrame ? sprite : idleSprite || sprite;
+    const frameNativeFacing = useWalkFrame ? walkNativeFacing : 1;
     const natW = activeSprite.naturalWidth || 200;
     const natH = activeSprite.naturalHeight || 480;
     const targetW = targetH * (natW / natH);
@@ -122,6 +178,7 @@ function drawSudeSprite(
 
     // Alt gövde (bel -> terlikler, 4% bel örtüşmesi ile dikişsiz)
     ctx.save();
+    ctx.scale(frameNativeFacing, 1);
     ctx.transform(1, 0, strideWave * 0.045, 1, 0, 0);
     ctx.rotate(strideWave * 0.028);
     ctx.drawImage(
@@ -137,9 +194,10 @@ function drawSudeSprite(
     );
     ctx.restore();
 
-    // Üst gövde (baş, dalgalı saç, omuz & kollar — gecikmeli salınım)
+    // Üst gövde (baş, saç, omuz & kollar — gecikmeli salınım)
     const upperLagY = -Math.abs(Math.cos(cycle - 0.35)) * 1.4;
     ctx.save();
+    ctx.scale(frameNativeFacing, 1);
     ctx.translate(0, upperLagY);
     ctx.rotate(-strideWave * 0.022 + 0.032);
     ctx.drawImage(
@@ -157,7 +215,7 @@ function drawSudeSprite(
 
     ctx.save();
     ctx.translate(0, -14);
-    drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
+    drawSpeechBubble(ctx, mood, facing, t, sude.urgent, character);
     ctx.restore();
     ctx.restore();
     return;
@@ -231,7 +289,7 @@ function drawSudeSprite(
 
   ctx.save();
   ctx.translate(0, isCrouchPose ? 16 : -14);
-  drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
+  drawSpeechBubble(ctx, mood, facing, t, sude.urgent, character);
   ctx.restore();
   ctx.restore();
 }
@@ -635,7 +693,7 @@ function drawFaceAndFrontHair(ctx, mood, t, breath) {
   ctx.restore();
 }
 
-function drawSpeechBubble(ctx, mood, facing, t, urgent = false) {
+function drawSpeechBubble(ctx, mood, facing, t, urgent = false, character = 'sude') {
   let text = '';
   if (mood === 'wave') text = 'Görüşürüz Lily!';
   else if (mood === 'peek') text = 'Lily?';
@@ -643,7 +701,12 @@ function drawSpeechBubble(ctx, mood, facing, t, urgent = false) {
   else if (mood === 'check') text = 'Lily, noldu?';
   else if (mood === 'home') text = 'Ben geldim Lily!';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
-  else if (mood === 'caught') text = 'LİLY!';
+  else if (mood === 'caught') {
+    if (character === 'erkan') text = 'LİLY! Gel bakalım!';
+    else if (character === 'seyhan') text = 'LİLY! Mutfaktan çık!';
+    else if (character === 'selinay') text = 'LİLY! Yakaladım!';
+    else text = 'LİLY!';
+  }
   if (!text) return;
 
   const bob = Math.sin(t * 3) * 2;

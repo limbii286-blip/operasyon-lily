@@ -556,9 +556,79 @@ export class DadFeeder extends BaseEntity {
         timer: this.snackDuration,
         bobPhase: 0,
       };
-      this.justDroppedSnack = true;
+    this.justDroppedSnack = true;
       this.timer = this.sneakInterval;
     }
+  }
+}
+
+export class SeyhanGuard extends BaseEntity {
+  constructor(x, y, w = 58, h = 126, props = {}) {
+    super('seyhan_guard', x, y, w, h, {
+      cookDuration: props.cookDuration ?? 3.4,
+      warnDuration: props.warnDuration ?? 0.9,
+      watchDuration: props.watchDuration ?? 2.2,
+      visionRange: props.visionRange ?? 225,
+      facing: props.facing ?? -1,
+      state: 'cooking', // cooking | warning | watching
+      timer: props.firstDelay ?? 2.8,
+      spottedLily: false,
+      ...props,
+    });
+  }
+
+  alertNow() {
+    if (this.state === 'cooking') {
+      this.state = 'warning';
+      this.timer = 0.55;
+    }
+  }
+
+  update(dt, context = {}) {
+    this.spottedLily = false;
+    this.timer -= dt;
+
+    if (this.timer <= 0) {
+      if (this.state === 'cooking') {
+        this.state = 'warning';
+        this.timer = this.warnDuration;
+      } else if (this.state === 'warning') {
+        this.state = 'watching';
+        this.timer = this.watchDuration;
+      } else {
+        this.state = 'cooking';
+        this.timer = this.cookDuration;
+      }
+    }
+
+    if (this.state !== 'watching' || !context.lily || context.lilyInBed) {
+      return;
+    }
+
+    const lily = context.lily;
+    const lilyBottom = lily.y + lily.h;
+    if (lilyBottom <= 358) return; // Üst raflardayken Seyhan'ın görüş alanı üstünde güvende
+
+    const seyhanCx = this.x + this.w / 2;
+    const lilyCx = lily.x + lily.w / 2;
+    const inFront =
+      this.facing === -1
+        ? lilyCx <= seyhanCx && lilyCx >= seyhanCx - this.visionRange
+        : lilyCx >= seyhanCx && lilyCx <= seyhanCx + this.visionRange;
+    if (!inFront) return;
+
+    // Puf veya katı tezgah arkasında gizlenme kontrolü
+    const minX = Math.min(lilyCx, seyhanCx);
+    const maxX = Math.max(lilyCx, seyhanCx);
+    const covers = context.covers || [];
+    for (const cover of covers) {
+      const coverCx = cover.x + cover.w / 2;
+      if (coverCx > minX && coverCx < maxX && cover.y < lilyBottom - 10) {
+        return; // Saklandı!
+      }
+    }
+
+    this.spottedLily = true;
   }
 }
 
@@ -668,6 +738,8 @@ export function createEntityFromDef(def) {
       return new FrontDoor(def.x, def.y, def.w ?? 68, def.h ?? 122, def);
     case 'dad_feeder':
       return new DadFeeder(def.x, def.y, def.w ?? 150, def.h ?? 122, def);
+    case 'seyhan_guard':
+      return new SeyhanGuard(def.x, def.y, def.w ?? 58, def.h ?? 126, def);
     default:
       return new BaseEntity(def.type, def.x, def.y, def.w, def.h, def);
   }

@@ -8,7 +8,8 @@ import {
 } from './depth25d.js';
 import { drawEko } from './ekoModel.js';
 import { drawLily } from './lilyModel.js';
-import { drawSude } from './sudeModel.js';
+import { drawSeyhan } from './seyhanModel.js';
+import { drawSude, hasCatcherHoldSprite } from './sudeModel.js';
 
 /**
  * 2.5D Cozy Diorama illüstrasyon çizicisi.
@@ -1365,6 +1366,11 @@ export class Renderer {
       return;
     }
 
+    if (entity.type === 'seyhan_guard') {
+      drawSeyhan(ctx, entity, { assets: this.assets, elapsed });
+      return;
+    }
+
     if (entity.type === 'pressure_pad') {
       const pressOffset = entity.pressed ? 4 : 0;
       drawBox25D(ctx, {
@@ -1902,11 +1908,12 @@ export class Renderer {
   #drawSudeInScene(ctx, state) {
     const elapsed = state.elapsed || 0;
     const floorY = 466;
+    const character = state.activeCatcher || 'sude';
 
     if (state.state === GAME_STATES.MENU) {
       drawSude(
         ctx,
-        { x: 825, y: floorY, facing: -1, mood: 'wave', animTime: elapsed },
+        { x: 825, y: floorY, facing: -1, mood: 'wave', character: 'sude', animTime: elapsed },
         { assets: this.assets, renderScale: 1.2 },
       );
     } else if (state.state === GAME_STATES.PLAYING && state.sudeInvestigating) {
@@ -1917,6 +1924,7 @@ export class Renderer {
           y: floorY,
           facing: -1,
           mood: state.sudeArrivalReason === 'time' ? 'home' : 'check',
+          character,
           animTime: elapsed,
         },
         { assets: this.assets, renderScale: 1.15 },
@@ -1930,6 +1938,7 @@ export class Renderer {
           y: floorY,
           facing: -1,
           mood: 'walk',
+          character,
           urgent: (state.escapeTimer ?? 10) <= 3.5,
           animTime: elapsed,
         },
@@ -1943,6 +1952,7 @@ export class Renderer {
           y: floorY,
           facing: -1,
           mood: 'happy',
+          character,
           animTime: elapsed,
         },
         { assets: this.assets, renderScale: 1.15 },
@@ -1964,6 +1974,7 @@ export class Renderer {
           y: floorY,
           facing,
           mood: 'caught',
+          character,
           caughtHold: Boolean(state.sudeCaughtHold),
           caughtElapsed: state.caughtElapsed || 0,
           lilyOutfit: state.lily.outfit,
@@ -1972,14 +1983,9 @@ export class Renderer {
         { assets: this.assets, renderScale: 1.15 },
       );
 
-      const holdKey =
-        state.lily.outfit === 'natural'
-          ? 'sude_caught_hold_natural'
-          : 'sude_caught_hold';
       if (
         state.sudeCaughtHold &&
-        !this.assets.get(holdKey) &&
-        !this.assets.get('sude_caught_hold')
+        !hasCatcherHoldSprite(this.assets, character, state.lily.outfit)
       ) {
         const heldX = sudeX + facing * 26;
         const heldY = floorY - 72;
