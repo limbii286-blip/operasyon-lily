@@ -592,6 +592,31 @@ body {
   margin-bottom: 4px;
 }
 
+.hud-hint-toast {
+  position: absolute;
+  top: max(64px, calc(env(safe-area-inset-top) + 54px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: rgba(253, 246, 236, 0.94);
+  border: 2.5px solid var(--outline);
+  box-shadow: 0 6px 14px var(--shadow);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--outline);
+  max-width: 90vw;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.hud-hint-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 @media (max-width: 700px) {
   .level-grid {
     grid-template-columns: 1fr;

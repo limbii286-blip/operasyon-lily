@@ -13,8 +13,11 @@ import {
   BouncyCouch,
   CreakyFloor,
   FallingPillow,
+  Gate,
   GrumpyCat,
+  MovingPlatform,
   Pouf,
+  PressurePad,
   RobotVacuum,
   TargetLoot,
   createEntityFromDef,
@@ -201,6 +204,9 @@ export class Game {
       this.state = GAME_STATES.PLAYING;
       this.ui.setHudVisible(true);
       this.ui.setTouchControlsVisible(true);
+      if (def.hint) {
+        this.ui.showHint(def.hint);
+      }
     }
     this.#syncHud();
   }
@@ -286,7 +292,53 @@ export class Game {
       (e) => e instanceof Pouf || (e instanceof FallingPillow && e.fallen),
     );
     const couches = this.entities.filter((e) => e instanceof BouncyCouch);
-    const solidPlatforms = [...this.platforms, ...couches];
+    const movingPlatforms = this.entities.filter(
+      (e) => e instanceof MovingPlatform,
+    );
+    const pads = this.entities.filter((e) => e instanceof PressurePad);
+    const gates = this.entities.filter((e) => e instanceof Gate);
+
+    // Hareketli platformları güncelle ve Lily üstündeyse taşı
+    for (const mp of movingPlatforms) {
+      const wasStanding =
+        this.lily.onGround &&
+        this.lily.x + this.lily.w > mp.x + 4 &&
+        this.lily.x < mp.x + mp.w - 4 &&
+        Math.abs(this.lily.y + this.lily.h - mp.y) <= 6;
+      mp.update(dt);
+      if (wasStanding) {
+        this.lily.x = Math.max(
+          0,
+          Math.min(this.worldBounds.width - this.lily.w, this.lily.x + mp.dx),
+        );
+        this.lily.y += mp.dy;
+      }
+    }
+
+    // Basınç düğmelerini ve kapıları güncelle
+    const padActors = [this.lily, ...pushables];
+    for (const pad of pads) {
+      if (pad.checkPressed(padActors)) {
+        this.audio.play('switch');
+        this.#spawnSparkles(
+          pad.x + pad.w / 2,
+          pad.y,
+          6,
+          '#f4d37e',
+        );
+      }
+    }
+    for (const gate of gates) {
+      gate.update(dt, { pads });
+    }
+
+    const activeGates = gates.filter((g) => g.openProgress < 0.85);
+    const solidPlatforms = [
+      ...this.platforms,
+      ...couches,
+      ...movingPlatforms,
+      ...activeGates,
+    ];
 
     const preVy = this.lily.vy;
     this.lily.update(
@@ -356,7 +408,8 @@ export class Game {
 
     // Varlık güncellemeleri
     for (const entity of this.entities) {
-      entity.update(dt, { poufs: pushables });
+      if (entity instanceof MovingPlatform || entity instanceof Gate) continue;
+      entity.update(dt, { poufs: [...pushables, ...activeGates] });
       if (entity instanceof FallingPillow && entity.justLanded) {
         this.audio.play('pillowDrop');
         this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);
@@ -503,6 +556,7 @@ export class Game {
     this.lily.x = this.bed.x + (this.bed.w - this.lily.w) / 2;
     this.lily.y = this.bed.y + this.bed.h - this.lily.h - 4;
     this.audio.play('win');
+    this.#spawnConfetti(this.bed.x + this.bed.w / 2, this.bed.y - 10, 26);
 
     const fastClear = this.levelTimer <= this.level.parTime;
     const bonusCollected = Boolean(this.bonus?.collected);
@@ -589,12 +643,38 @@ export class Game {
     }
   }
 
+  #spawnConfetti(x, y, count) {
+    const palette = ['#d97352', '#8fb8ca', '#f4d37e', '#9ab892', '#eb9475'];
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        kind: 'confetti',
+        color: palette[i % palette.length],
+        x: x + (Math.random() - 0.5) * 40,
+        y,
+        vx: (Math.random() - 0.5) * 220,
+        vy: -130 - Math.random() * 140,
+        gravity: 340,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 10,
+        radius: 4 + Math.random() * 2.5,
+        life: 1.1 + Math.random() * 0.5,
+        maxLife: 1.6,
+      });
+    }
+  }
+
   #updateEffects(dt) {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vx *= 0.92;
+      if (p.gravity) {
+        p.vy += p.gravity * dt;
+      }
+      if (p.vRot) {
+        p.rot += p.vRot * dt;
+      }
+      p.vx *= 0.96;
       p.life -= dt;
       if (p.life <= 0) {
         this.particles.splice(i, 1);

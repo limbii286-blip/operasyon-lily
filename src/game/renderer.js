@@ -170,6 +170,76 @@ export class Renderer {
 
       ctx.fillStyle = 'rgba(217, 115, 82, 0.22)';
       ctx.fillRect(155, WORLD_HEIGHT - 74, 540, 12);
+    } else if (roomTheme === 'balcony') {
+      // Balkon gökyüzü arka planı, bulutlar ve ahşap korkuluk
+      ctx.fillStyle = '#d9ecf4';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(210, 95, 26, 0, Math.PI * 2);
+      ctx.arc(240, 90, 32, 0, Math.PI * 2);
+      ctx.arc(272, 96, 24, 0, Math.PI * 2);
+      ctx.arc(640, 115, 24, 0, Math.PI * 2);
+      ctx.arc(670, 110, 30, 0, Math.PI * 2);
+      ctx.arc(700, 118, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Korkuluk yatay & dikey çıtalar
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.24)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 330);
+      ctx.lineTo(WORLD_WIDTH, 330);
+      for (let rx = 40; rx < WORLD_WIDTH; rx += 70) {
+        ctx.moveTo(rx, 330);
+        ctx.lineTo(rx, WORLD_HEIGHT - 74);
+      }
+      ctx.stroke();
+    } else if (roomTheme === 'bathroom') {
+      // Banyo pastel nane-mavi fayanslar ve yuvarlak ayna
+      ctx.fillStyle = '#e5f1ef';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.1)';
+      ctx.lineWidth = 1.5;
+      for (let bx = 0; bx < WORLD_WIDTH; bx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(bx, 220);
+        ctx.lineTo(bx, WORLD_HEIGHT - 74);
+        ctx.stroke();
+      }
+      for (let by = 220; by < WORLD_HEIGHT - 74; by += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, by);
+        ctx.lineTo(WORLD_WIDTH, by);
+        ctx.stroke();
+      }
+
+      // Yuvarlak ayna
+      ctx.fillStyle = '#d9ecf4';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(795, 130, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (roomTheme === 'study') {
+      // Çalışma odası renkli kitaplık sırtları
+      ctx.fillStyle = '#f9efe0';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      const bookColors = ['#d97352', '#8fb8ca', '#9ab892', '#f4d37e', '#c88d55'];
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = bookColors[i % bookColors.length];
+        this.#roundRect(ctx, 430 + i * 18, 96, 15, 46, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = COLORS.wood;
+      this.#roundRect(ctx, 420, 142, 128, 12, 5);
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Cozy pencere
@@ -768,6 +838,82 @@ export class Renderer {
         ctx.fillText('MİYAV!', 18, -42);
       }
       ctx.restore();
+      return;
+    }
+
+    if (entity.type === 'pressure_pad') {
+      ctx.save();
+      const pressOffset = entity.pressed ? 4 : 0;
+      ctx.fillStyle = COLORS.woodDark;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      this.#roundRect(ctx, entity.x, entity.y + 4, entity.w, entity.h - 2, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = entity.pressed ? COLORS.warmYellow : COLORS.terracotta;
+      this.#roundRect(
+        ctx,
+        entity.x + 4,
+        entity.y + pressOffset,
+        entity.w - 8,
+        entity.h - 2,
+        4,
+      );
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (entity.type === 'gate') {
+      ctx.save();
+      ctx.fillStyle = COLORS.wood;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 3;
+      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Yatay ahşap çıtalar
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.35)';
+      ctx.lineWidth = 2;
+      for (let gy = entity.y + 18; gy < entity.y + entity.h - 10; gy += 22) {
+        ctx.beginPath();
+        ctx.moveTo(entity.x + 3, gy);
+        ctx.lineTo(entity.x + entity.w - 3, gy);
+        ctx.stroke();
+      }
+
+      // Kilit göstergesi
+      ctx.fillStyle = entity.isOpen ? '#7ec879' : COLORS.danger;
+      ctx.beginPath();
+      ctx.arc(entity.x + entity.w / 2, entity.y + entity.h / 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (entity.type === 'moving_platform') {
+      ctx.save();
+      // Hareket izi noktaları
+      ctx.fillStyle = 'rgba(74, 53, 37, 0.2)';
+      ctx.beginPath();
+      ctx.arc(entity.startX + entity.w / 2, entity.startY + entity.h / 2, 3, 0, Math.PI * 2);
+      ctx.arc(entity.endX + entity.w / 2, entity.endY + entity.h / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.shadow;
+      this.#roundRect(ctx, entity.x + 4, entity.y + 6, entity.w, entity.h, 8);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.softBlue;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 3;
+      this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -864,6 +1010,21 @@ export class Renderer {
       ctx.fillStyle = COLORS.warmYellow;
       this.#roundRect(ctx, cx - 8, cy - 1, 16, 10, 4);
       ctx.fill();
+    } else if (loot.kind === 'slipper') {
+      // Sude'nin sevimli pembe ev terliği
+      ctx.fillStyle = '#f2a7b3';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 15, 7.5, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f7c6ce';
+      ctx.beginPath();
+      ctx.ellipse(cx + 4, cy + 1, 9, 6.5, -0.1, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     } else {
       // Altın kemik ödülü (bone_treat)
       ctx.fillStyle = COLORS.warmYellow;
@@ -893,7 +1054,18 @@ export class Renderer {
     for (const p of particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.save();
-      ctx.globalAlpha = alpha * 0.85;
+      ctx.globalAlpha = alpha * 0.9;
+      if (p.kind === 'confetti') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-p.radius, -p.radius * 0.55, p.radius * 2, p.radius * 1.1);
+        ctx.strokeRect(-p.radius, -p.radius * 0.55, p.radius * 2, p.radius * 1.1);
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = p.kind === 'sparkle' ? p.color : COLORS.beige;
       ctx.strokeStyle = COLORS.outline;
       ctx.lineWidth = 1.4;

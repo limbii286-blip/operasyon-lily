@@ -229,6 +229,82 @@ export class GrumpyCat extends BaseEntity {
   }
 }
 
+export class PressurePad extends BaseEntity {
+  constructor(x, y, w = 72, h = 10, props = {}) {
+    super('pressure_pad', x, y, w, h, {
+      linkId: props.linkId || 'gate-1',
+      pressed: false,
+      wasPressed: false,
+      ...props,
+    });
+  }
+
+  /**
+   * @param {Array<{ x: number, y: number, w: number, h: number }>} actors
+   */
+  checkPressed(actors) {
+    this.wasPressed = this.pressed;
+    const zone = {
+      x: this.x + 4,
+      y: this.y - 6,
+      w: Math.max(8, this.w - 8),
+      h: this.h + 6,
+    };
+    this.pressed = actors.some((a) => rectsOverlap(zone, a));
+    return this.pressed && !this.wasPressed;
+  }
+}
+
+export class Gate extends BaseEntity {
+  constructor(x, y, w = 22, h = 126, props = {}) {
+    super('gate', x, y, w, h, {
+      linkId: props.linkId || 'gate-1',
+      closedY: y,
+      openOffset: props.openOffset ?? h - 8,
+      openProgress: 0,
+      isOpen: false,
+      ...props,
+    });
+  }
+
+  update(dt, context = {}) {
+    const pads = context.pads || [];
+    const active = pads.some((p) => p.linkId === this.linkId && p.pressed);
+    this.isOpen = active;
+    const target = active ? 1 : 0;
+    this.openProgress += (target - this.openProgress) * Math.min(1, dt * 8);
+    this.y = this.closedY - this.openOffset * this.openProgress;
+  }
+}
+
+export class MovingPlatform extends BaseEntity {
+  constructor(x, y, w = 110, h = 18, props = {}) {
+    super('moving_platform', x, y, w, h, {
+      startX: props.startX ?? x,
+      startY: props.startY ?? y,
+      endX: props.endX ?? x + 120,
+      endY: props.endY ?? y,
+      speed: props.speed ?? 0.7,
+      phase: props.phase ?? 0,
+      oneWay: true,
+      dx: 0,
+      dy: 0,
+      ...props,
+    });
+  }
+
+  update(dt) {
+    const prevX = this.x;
+    const prevY = this.y;
+    this.phase += dt * this.speed * Math.PI;
+    const t = (Math.sin(this.phase - Math.PI / 2) + 1) * 0.5;
+    this.x = this.startX + (this.endX - this.startX) * t;
+    this.y = this.startY + (this.endY - this.startY) * t;
+    this.dx = this.x - prevX;
+    this.dy = this.y - prevY;
+  }
+}
+
 export class Bed extends BaseEntity {
   constructor(x, y, w = 98, h = 38, props = {}) {
     super('bed', x, y, w, h, props);
@@ -284,6 +360,18 @@ export function createEntityFromDef(def) {
       return new CreakyFloor(def.x, def.y, def.w, def.h, def);
     case 'grumpy_cat':
       return new GrumpyCat(def.x, def.y, def.w, def.h, def);
+    case 'pressure_pad':
+      return new PressurePad(def.x, def.y, def.w, def.h, def);
+    case 'gate':
+      return new Gate(def.x, def.y, def.w, def.h, def);
+    case 'moving_platform':
+      return new MovingPlatform(
+        def.startX ?? def.x,
+        def.startY ?? def.y,
+        def.w,
+        def.h,
+        def,
+      );
     default:
       return new BaseEntity(def.type, def.x, def.y, def.w, def.h, def);
   }

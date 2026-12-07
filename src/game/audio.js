@@ -94,6 +94,9 @@ export class AudioManager {
       case 'pickup':
         this.#playSequence([523.25, 659.25, 783.99], 0.065, 0.12, 'triangle');
         break;
+      case 'switch':
+        this.#playSequence([440, 659.25], 0.05, 0.11, 'sine');
+        break;
       case 'tick':
         this.#playTone(960, 720, 0.04, 'sine', 0.08);
         break;
