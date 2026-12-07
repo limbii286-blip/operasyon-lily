@@ -105,9 +105,10 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
-    this.activeCatcher = this.#pickCatcher(def);
+    this.activeCatcher = this.#pickCatcher(this.level);
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
+    this.doorVisitor = null;
     this.pendingLoseReason = '';
 
     this.elapsed = 0;
@@ -230,9 +231,10 @@ export class Game {
     this.caughtModalDelay = 0;
     this.caughtCutsceneDuration = 2.8;
     this.pendingLosePayload = null;
-    this.activeCatcher = this.#pickCatcher(def);
+    this.activeCatcher = this.#pickCatcher(this.level);
     this.sudeInvestigating = false;
     this.sudeArrivalReason = null;
+    this.doorVisitor = null;
     this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
@@ -275,6 +277,7 @@ export class Game {
       sudeX: this.sudeX,
       sudeInvestigating: this.sudeInvestigating,
       sudeArrivalReason: this.sudeArrivalReason,
+      doorVisitor: this.doorVisitor,
       sudeCaughtHold: this.sudeCaughtHold,
       caughtElapsed: this.sudeCaughtHold
         ? Math.max(0, (this.caughtCutsceneDuration || 2.8) - this.caughtModalDelay)
@@ -430,9 +433,11 @@ export class Game {
 
     const frontDoors = this.entities.filter((e) => e instanceof FrontDoor);
     let doorPullVx = 0;
+    let ringingDoor = null;
     for (const door of frontDoors) {
       door.update(dt);
       if (door.justStartedRinging) {
+        ringingDoor = door;
         this.audio.play('doorbell');
         this.#spawnSparkles(door.x + door.w / 2, door.y + 30, 8, '#f4d37e');
       }
@@ -698,6 +703,17 @@ export class Game {
       );
     }
 
+    // Kapı zili ziyaretçisi (kapıya bakma ve Lily'yi görürse kovalama)
+    if (this.state === GAME_STATES.PLAYING) {
+      const doorCovers = [
+        ...pushables,
+        ...this.entities.filter((e) => e instanceof BouncyCouch),
+        ...this.platforms.filter((p) => p.kind === 'counter'),
+      ];
+      this.#updateDoorVisitor(dt, inBed, doorCovers, ringingDoor);
+      if (this.state !== GAME_STATES.PLAYING) return;
+    }
+
     // Ana hedef kontrolü -> ESCAPE aşamasına geçiş
     if (
       this.state === GAME_STATES.PLAYING &&
@@ -707,6 +723,7 @@ export class Game {
     ) {
       this.target.collected = true;
       this.state = GAME_STATES.ESCAPE;
+      this.doorVisitor = null;
       if (this.sudeInvestigating) {
         const startX = WORLD_WIDTH + 34;
         const endX = this.bed.x + this.bed.w + 48;
@@ -742,6 +759,7 @@ export class Game {
       this.sudeInvestigating = true;
       this.sudeArrivalReason = 'time';
       this.sudeX = WORLD_WIDTH + 34;
+      this.doorVisitor = null;
     }
 
     // Sude (çok havlama veya süre bitimi nedeniyle) odaya yürüyorsa
@@ -879,6 +897,7 @@ export class Game {
       this.sudeInvestigating = true;
       this.sudeArrivalReason = 'bark';
       this.sudeX = WORLD_WIDTH + 34;
+      this.doorVisitor = null;
     }
   }
 
@@ -974,6 +993,136 @@ export class Game {
     if (character === 'erkan') return 'Erkan';
     if (character === 'seyhan') return 'Seyhan';
     return 'Sude';
+  }
+
+  #pickDoorVisitorCharacter() {
+    const picked = this.#pickCatcher(this.level);
+    const hasSeyhan = this.entities.some((e) => e instanceof SeyhanGuard);
+    const hasErkan = this.entities.some((e) => e instanceof DadFeeder);
+    if (picked === 'seyhan' && hasSeyhan) return 'sude';
+    if (picked === 'erkan' && hasErkan) return 'sude';
+    return picked;
+  }
+
+  #canDoorVisitorSeeLily(visitor, inBed, covers) {
+    if (inBed || !this.lily) return false;
+    const lilyBottom = this.lily.y + this.lily.h;
+    if (lilyBottom <= 358) return false;
+
+    const lilyCx = this.lily.x + this.lily.w / 2;
+    if (Math.abs(lilyCx - visitor.x) < 36) return true;
+
+    const range = visitor.visionRange ?? 230;
+    const inFront =
+      visitor.facing === -1
+        ? lilyCx <= visitor.x + 18 && lilyCx >= visitor.x - range
+        : lilyCx >= visitor.x - 18 && lilyCx <= visitor.x + range;
+    if (!inFront) return false;
+
+    const minX = Math.min(lilyCx, visitor.x);
+    const maxX = Math.max(lilyCx, visitor.x);
+    for (const cover of covers) {
+      const coverCx = cover.x + cover.w / 2;
+      if (coverCx > minX && coverCx < maxX && cover.y < lilyBottom - 10) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  #updateDoorVisitor(dt, inBed, covers, ringingDoor) {
+    if (ringingDoor && !this.doorVisitor && !this.sudeInvestigating) {
+      this.doorVisitor = {
+        character: this.#pickDoorVisitorCharacter(),
+        x: WORLD_WIDTH + 34,
+        facing: -1,
+        doorTargetX: Math.min(WORLD_WIDTH - 52, ringingDoor.x + ringingDoor.w / 2 + 24),
+        doorCenterX: ringingDoor.x + ringingDoor.w / 2,
+        visionRange: 230,
+        state: 'to_door',
+        timer: 0,
+        lostSightTimer: 0,
+      };
+    }
+
+    const visitor = this.doorVisitor;
+    if (!visitor) return;
+
+    if (this.sudeInvestigating) {
+      this.doorVisitor = null;
+      return;
+    }
+
+    const lilyCx = this.lily.x + this.lily.w / 2;
+    const lilyBottom = this.lily.y + this.lily.h;
+
+    if (visitor.state === 'to_door') {
+      visitor.facing = -1;
+      visitor.x -= 115 * dt;
+      if (this.#canDoorVisitorSeeLily(visitor, inBed, covers)) {
+        visitor.state = 'chasing';
+        visitor.lostSightTimer = 0;
+        this.audio.play('tick');
+      } else if (visitor.x <= visitor.doorTargetX) {
+        visitor.x = visitor.doorTargetX;
+        visitor.state = 'checking';
+        visitor.timer = 1.6;
+        visitor.facing = visitor.doorCenterX < visitor.x ? -1 : 1;
+      }
+    } else if (visitor.state === 'checking') {
+      visitor.timer -= dt;
+      if (this.#canDoorVisitorSeeLily(visitor, inBed, covers)) {
+        visitor.state = 'chasing';
+        visitor.lostSightTimer = 0;
+        this.audio.play('tick');
+      } else if (visitor.timer <= 0) {
+        visitor.state = 'returning';
+        visitor.facing = 1;
+      }
+    } else if (visitor.state === 'returning') {
+      visitor.facing = 1;
+      visitor.x += 110 * dt;
+      if (this.#canDoorVisitorSeeLily(visitor, inBed, covers)) {
+        visitor.state = 'chasing';
+        visitor.lostSightTimer = 0;
+        this.audio.play('tick');
+      } else if (visitor.x >= WORLD_WIDTH + 38) {
+        this.doorVisitor = null;
+        return;
+      }
+    }
+
+    if (visitor.state === 'chasing') {
+      visitor.facing = lilyCx < visitor.x ? -1 : 1;
+      visitor.x += visitor.facing * 155 * dt;
+
+      const caught =
+        !inBed &&
+        Math.abs(lilyCx - visitor.x) < 34 &&
+        lilyBottom > 466 - 132;
+      if (caught) {
+        this.activeCatcher = visitor.character;
+        this.sudeX = visitor.x;
+        this.doorVisitor = null;
+        this.#loseLevel(
+          `${this.#catcherDisplayName()} kapıya bakmaya gelmişken seni yakaladı!`,
+          'Yandın!',
+          { bySude: true },
+        );
+        return;
+      }
+
+      if (inBed || lilyBottom <= 358) {
+        visitor.lostSightTimer += dt;
+        if (visitor.lostSightTimer >= 2.2) {
+          visitor.state = 'returning';
+          visitor.facing = 1;
+          visitor.lostSightTimer = 0;
+        }
+      } else {
+        visitor.lostSightTimer = 0;
+      }
+    }
   }
 
   #loadOutfit() {

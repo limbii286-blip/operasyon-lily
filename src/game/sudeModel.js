@@ -61,7 +61,13 @@ export function drawSude(ctx, sude, options = {}) {
   const character = CHARACTER_SPRITES[sude.character] ? sude.character : 'sude';
   const cfg = CHARACTER_SPRITES[character];
 
-  const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
+  const isWalkingMood =
+    mood === 'walk' ||
+    mood === 'check' ||
+    mood === 'home' ||
+    mood === 'door_walk' ||
+    mood === 'door_return' ||
+    mood === 'door_chase';
   const idleSprite = assets?.get(cfg.idle) ?? assets?.get('sude_idle') ?? null;
   const isNatural = sude.lilyOutfit === 'natural';
   const crouchKey = isNatural ? cfg.crouch_natural : cfg.crouch_gingham;
@@ -102,7 +108,13 @@ export function drawSude(ctx, sude, options = {}) {
 
   drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
 
-  const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
+  const isWalking =
+    mood === 'walk' ||
+    mood === 'check' ||
+    mood === 'home' ||
+    mood === 'door_walk' ||
+    mood === 'door_return' ||
+    mood === 'door_chase';
   const breath = isWalking
     ? Math.abs(Math.sin(t * 7.5)) * -2.8
     : Math.sin(t * 2.4) * 1.1;
@@ -140,10 +152,16 @@ function drawSudeSprite(
     isCrouchPose = false,
   },
 ) {
-  const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
+  const isWalking =
+    mood === 'walk' ||
+    mood === 'check' ||
+    mood === 'home' ||
+    mood === 'door_walk' ||
+    mood === 'door_return' ||
+    mood === 'door_chase';
   const isCaught = mood === 'caught' || mood === 'peek';
 
-  const stepSpeed = sude.urgent ? 10.5 : 7.8;
+  const stepSpeed = sude.urgent || mood === 'door_chase' ? 10.5 : 7.8;
   const cycle = t * stepSpeed;
   const strideWave = Math.sin(cycle);
 
@@ -700,6 +718,10 @@ function drawSpeechBubble(ctx, mood, facing, t, urgent = false, character = 'sud
   else if (mood === 'walk') text = urgent ? 'Lily!!' : 'Lily? Orada mısın?';
   else if (mood === 'check') text = 'Lily, noldu?';
   else if (mood === 'home') text = 'Ben geldim Lily!';
+  else if (mood === 'door_walk') text = 'Kapı çaldı!';
+  else if (mood === 'door_check') text = 'Kim o?';
+  else if (mood === 'door_return') text = 'Kimse yokmuş...';
+  else if (mood === 'door_chase') text = 'LİLY! Yakaladım!';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
   else if (mood === 'caught') {
     if (character === 'erkan') text = 'LİLY! Gel bakalım!';

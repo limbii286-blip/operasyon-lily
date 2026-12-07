@@ -1929,6 +1929,51 @@ export class Renderer {
         },
         { assets: this.assets, renderScale: 1.15 },
       );
+    } else if (
+      state.state === GAME_STATES.PLAYING &&
+      !state.sudeInvestigating &&
+      state.doorVisitor
+    ) {
+      const visitor = state.doorVisitor;
+      const facing = visitor.facing === 1 ? 1 : -1;
+      if (visitor.state !== 'chasing') {
+        const range = visitor.visionRange ?? 230;
+        const tipX = visitor.x + facing * range;
+        const coneGrad = ctx.createLinearGradient(visitor.x, floorY - 54, tipX, floorY);
+        coneGrad.addColorStop(0, 'rgba(255, 224, 130, 0.28)');
+        coneGrad.addColorStop(1, 'rgba(255, 224, 130, 0.03)');
+        ctx.save();
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(visitor.x + facing * 12, floorY - 96);
+        ctx.lineTo(tipX, 358);
+        ctx.lineTo(tipX, floorY);
+        ctx.lineTo(visitor.x + facing * 10, floorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      const mood =
+        visitor.state === 'to_door'
+          ? 'door_walk'
+          : visitor.state === 'checking'
+            ? 'door_check'
+            : visitor.state === 'returning'
+              ? 'door_return'
+              : 'door_chase';
+      drawSude(
+        ctx,
+        {
+          x: visitor.x,
+          y: floorY,
+          facing,
+          mood,
+          character: visitor.character || character,
+          urgent: visitor.state === 'chasing',
+          animTime: elapsed,
+        },
+        { assets: this.assets, renderScale: 1.15 },
+      );
     } else if (state.state === GAME_STATES.ESCAPE) {
       const sudeX = state.sudeX ?? WORLD_WIDTH + 34;
       drawSude(
