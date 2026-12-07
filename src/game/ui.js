@@ -46,10 +46,65 @@ export class UIManager {
     const outfitLabel = outfit === 'gingham' ? '👗 Pötikare' : '🐾 Doğal';
     this.screenEl.innerHTML = `
       <div class="menu-card">
-        <div class="menu-kicker">Evde Kimse Yokken</div>
-        <h1 class="menu-title">Operasyon Lily</h1>
+        <div class="menu-hero-wrap">
+          <span class="menu-sparkle menu-sparkle-tl" aria-hidden="true">🐾</span>
+          <span class="menu-sparkle menu-sparkle-tr" aria-hidden="true">✨</span>
+          <img
+            src="./assets/sprites/lily_hero.png"
+            alt="Lily"
+            class="menu-hero-img"
+          />
+          <span class="menu-sparkle menu-sparkle-br" aria-hidden="true">🍪</span>
+        </div>
+        <div class="menu-logo-wrap" role="heading" aria-level="1" aria-label="Operasyon Lily">
+          <h1 class="menu-title-sr">Operasyon Lily</h1>
+          <svg
+            class="menu-logo-svg"
+            viewBox="0 0 420 124"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="lilyWordGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd966" />
+                <stop offset="48%" stop-color="#f29f4b" />
+                <stop offset="100%" stop-color="#d9623b" />
+              </linearGradient>
+              <linearGradient id="opWordGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffdf8" />
+                <stop offset="100%" stop-color="#fae5c3" />
+              </linearGradient>
+            </defs>
+            <text
+              x="210"
+              y="40"
+              text-anchor="middle"
+              class="logo-text-op logo-shadow"
+            >OPERASYON</text>
+            <text
+              x="210"
+              y="36"
+              text-anchor="middle"
+              class="logo-text-op"
+              fill="url(#opWordGrad)"
+            >OPERASYON</text>
+            <text
+              x="210"
+              y="108"
+              text-anchor="middle"
+              class="logo-text-lily logo-shadow"
+            >LİLY</text>
+            <text
+              x="210"
+              y="102"
+              text-anchor="middle"
+              class="logo-text-lily"
+              fill="url(#lilyWordGrad)"
+            >LİLY</text>
+          </svg>
+        </div>
         <p class="menu-desc">
-          Gizli mamaları ve kayıp çorapları kap, Sude gelmeden yatağına dön!
+          Gizli mamaları ve kayıp çorapları kap, yakalanmadan yatağına dön!
         </p>
         <div class="menu-bones-line">🦴 ${totalBones} / ${maxBones} Kemik</div>
         <div class="menu-actions">

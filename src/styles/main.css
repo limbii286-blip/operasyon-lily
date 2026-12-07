@@ -267,14 +267,14 @@ button {
 
 .modal-card,
 .menu-card {
-  width: min(390px, 92vw);
+  width: min(430px, 92vw);
   max-height: 92dvh;
   overflow-y: auto;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: 22px 20px;
+  padding: 20px 20px;
   border-radius: 24px;
-  background: var(--cream);
+  background: linear-gradient(180deg, #fffaf2 0%, #fdf2df 100%);
   border: 4px solid var(--outline);
   box-shadow: 0 16px 34px rgba(74, 53, 37, 0.25);
   text-align: center;
@@ -385,6 +385,114 @@ button {
 
 .is-hidden {
   display: none !important;
+}
+
+.menu-hero-wrap {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  border: 4px solid var(--outline);
+  background: radial-gradient(circle at 50% 38%, #fffdf8 0%, #f9e4ba 100%);
+  box-shadow:
+    0 6px 0 var(--outline),
+    0 12px 22px rgba(74, 53, 37, 0.18);
+  overflow: visible;
+  animation: heroFloat 3.4s ease-in-out infinite;
+}
+
+.menu-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.menu-sparkle {
+  position: absolute;
+  font-size: 18px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(74, 53, 37, 0.22));
+  pointer-events: none;
+}
+
+.menu-sparkle-tl {
+  top: 4px;
+  left: -6px;
+  transform: rotate(-14deg);
+}
+
+.menu-sparkle-tr {
+  top: 6px;
+  right: -6px;
+  transform: rotate(12deg);
+}
+
+.menu-sparkle-br {
+  bottom: 4px;
+  right: -4px;
+  transform: rotate(10deg);
+}
+
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.menu-logo-wrap {
+  position: relative;
+  margin: 2px auto 6px;
+  max-width: 340px;
+}
+
+.menu-title-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.menu-logo-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px rgba(74, 53, 37, 0.18));
+}
+
+.logo-text-op {
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  letter-spacing: 3px;
+  paint-order: stroke fill;
+  stroke: var(--outline);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+
+.logo-text-lily {
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 74px;
+  letter-spacing: 4px;
+  paint-order: stroke fill;
+  stroke: var(--outline);
+  stroke-width: 11px;
+  stroke-linejoin: round;
+}
+
+.logo-shadow {
+  fill: var(--outline);
+  stroke: var(--outline);
 }
 
 .menu-kicker {
@@ -589,6 +697,15 @@ button {
 }
 
 @media (max-width: 480px) {
+  .menu-hero-wrap {
+    width: 116px;
+    height: 116px;
+  }
+
+  .menu-logo-wrap {
+    max-width: 280px;
+  }
+
   .level-grid {
     grid-template-columns: 1fr;
   }
@@ -608,6 +725,31 @@ button {
 
 /* Yatay Mobil: Tam ekran oyun alanı + kompakt tek satır HUD + yarı saydam parmak butonları */
 @media (max-height: 500px) {
+  .menu-card {
+    padding: 14px 16px;
+  }
+
+  .menu-hero-wrap {
+    width: 96px;
+    height: 96px;
+    margin-bottom: 4px;
+  }
+
+  .menu-logo-wrap {
+    max-width: 250px;
+    margin-bottom: 4px;
+  }
+
+  .menu-desc {
+    font-size: 12.5px;
+    margin-bottom: 8px;
+  }
+
+  .menu-bones-line {
+    font-size: 13.5px;
+    margin-bottom: 10px;
+  }
+
   #canvas-wrap {
     padding-top: 0;
     padding-bottom: 0;
