@@ -34,6 +34,7 @@ export class UIManager {
     this.modalEl = null;
     this.muteBtn = null;
     this.levelBtns = [];
+    this.loseKeyCleanup = null;
   }
 
   init(levelCount = 3, muted = false) {
@@ -227,8 +228,8 @@ export class UIManager {
         <div class="modal-card">
           <h2 class="modal-title is-danger">${result.title || 'Yakalandın!'}</h2>
           <p class="modal-sub">${result.reason || 'Sude seni gördü!'}</p>
+          <p class="modal-sub" style="font-size:13px;opacity:0.85;">Tekrar denemek için bir tuşa bas veya ekrana dokun</p>
           <div class="modal-actions">
-            <button type="button" class="cozy-btn cozy-btn-secondary" data-modal-levels>Bölümler</button>
             <button type="button" class="cozy-btn" data-modal-retry>Tekrar Dene</button>
           </div>
         </div>
@@ -245,9 +246,32 @@ export class UIManager {
     this.modalEl.querySelector('[data-modal-levels]')?.addEventListener('click', () => {
       this.callbacks.onOpenLevelSelect?.();
     });
+
+    if (!result.won) {
+      const retry = () => this.callbacks.onRetry?.();
+      const timer = setTimeout(() => {
+        const onKey = (e) => {
+          e.preventDefault();
+          retry();
+        };
+        const onTap = (e) => {
+          if (e.target.closest('button')) return;
+          retry();
+        };
+        window.addEventListener('keydown', onKey, { once: true });
+        this.modalEl?.addEventListener('pointerdown', onTap, { once: true });
+        this.loseKeyCleanup = () => {
+          window.removeEventListener('keydown', onKey);
+          this.modalEl?.removeEventListener('pointerdown', onTap);
+        };
+      }, 300);
+      this.loseKeyCleanup = () => clearTimeout(timer);
+    }
   }
 
   hideResult() {
+    this.loseKeyCleanup?.();
+    this.loseKeyCleanup = null;
     if (!this.modalEl) return;
     this.modalEl.classList.remove('is-visible');
     this.modalEl.innerHTML = '';

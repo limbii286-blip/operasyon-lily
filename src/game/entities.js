@@ -223,6 +223,8 @@ export class GrumpyCat extends BaseEntity {
       pounceStartY: y,
       facing: -1,
       justHitLily: false,
+      postHitTimer: 0,
+      attackFinished: false,
       wakeAnim: 0,
       sleepPhase: 0,
       ...props,
@@ -233,16 +235,19 @@ export class GrumpyCat extends BaseEntity {
     if (this.awake) return;
     this.awake = true;
     this.attackState = 'startled';
-    this.startleTimer = 0.28;
+    this.startleTimer = 1.15;
     this.pounceProgress = 0;
     this.pounceStartX = this.x;
     this.pounceStartY = this.y;
     this.facing = targetX < this.x ? -1 : 1;
+    this.postHitTimer = 0;
+    this.attackFinished = false;
     this.wakeAnim = 1;
   }
 
   update(dt, context = {}) {
     this.justHitLily = false;
+    this.attackFinished = false;
     this.sleepPhase += dt * 2.4;
     if (this.wakeAnim > 0) {
       this.wakeAnim = Math.max(0, this.wakeAnim - dt * 2.5);
@@ -258,10 +263,10 @@ export class GrumpyCat extends BaseEntity {
     }
 
     if (this.attackState === 'pouncing' && context.lily) {
-      this.pounceProgress = Math.min(1, this.pounceProgress + dt / 0.42);
+      this.pounceProgress = Math.min(1, this.pounceProgress + dt / 0.85);
       const targetX = context.lily.x;
       const targetY = context.lily.y - 6;
-      const arc = -Math.sin(this.pounceProgress * Math.PI) * 95;
+      const arc = -Math.sin(this.pounceProgress * Math.PI) * 110;
       this.x =
         this.pounceStartX + (targetX - this.pounceStartX) * this.pounceProgress;
       this.y =
@@ -273,6 +278,15 @@ export class GrumpyCat extends BaseEntity {
       if (this.pounceProgress >= 1) {
         this.attackState = 'landed';
         this.justHitLily = true;
+        this.postHitTimer = 0.65;
+      }
+      return;
+    }
+
+    if (this.attackState === 'landed' && this.postHitTimer > 0) {
+      this.postHitTimer = Math.max(0, this.postHitTimer - dt);
+      if (this.postHitTimer === 0) {
+        this.attackFinished = true;
       }
     }
   }

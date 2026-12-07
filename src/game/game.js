@@ -306,7 +306,6 @@ export class Game {
         if (!(entity instanceof GrumpyCat)) continue;
         entity.update(dt, { lily: this.lily });
         if (entity.justHitLily) {
-          this.ekoAttacking = false;
           this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 10);
           this.#spawnSparkles(
             this.lily.x + this.lily.w / 2,
@@ -314,6 +313,9 @@ export class Game {
             10,
             '#d9534f',
           );
+        }
+        if (entity.attackFinished) {
+          this.ekoAttacking = false;
           this.#loseLevel(this.pendingLoseReason, 'Yandın!');
           return;
         }
