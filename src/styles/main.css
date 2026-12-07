@@ -102,12 +102,40 @@ button {
   flex-shrink: 0;
 }
 
+.ui-svg {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.ui-svg-sm {
+  width: 15px;
+  height: 15px;
+}
+
+.ui-svg-bone {
+  width: 24px;
+  height: 16px;
+}
+
+.ui-svg-sock {
+  width: 19px;
+  height: 19px;
+}
+
+.ui-svg-clock {
+  width: 16px;
+  height: 16px;
+}
+
 .hud-pill {
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(253, 246, 236, 0.92);
+  background: linear-gradient(180deg, #fffcf6 0%, #fae9ce 100%);
   border: 2.5px solid var(--outline);
-  box-shadow: 0 3px 10px var(--shadow);
+  box-shadow: 0 3px 0 var(--outline), 0 6px 12px var(--shadow);
   font-size: 13.5px;
   font-weight: 800;
   color: var(--outline);
@@ -117,20 +145,22 @@ button {
 .hud-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   max-width: calc(100vw - 170px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .hud-status-pill.is-danger {
-  background: var(--danger);
+  background: linear-gradient(180deg, #e76f6b 0%, var(--danger) 100%);
   color: var(--cream);
   animation: pulseBadge 0.7s ease-in-out infinite alternate;
 }
 
 .hud-bonus-dot {
-  opacity: 0.35;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.38;
   filter: grayscale(1);
   transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
 }
@@ -147,14 +177,14 @@ button {
   height: 40px;
   border-radius: 50%;
   border: 2.5px solid var(--outline);
-  background: var(--cream);
+  background: linear-gradient(180deg, #fffcf6 0%, #fae9ce 100%);
   color: var(--outline);
   font-size: 18px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 0 var(--outline);
+  box-shadow: 0 3px 0 var(--outline), inset 0 2px 0 rgba(255, 255, 255, 0.65);
   cursor: pointer;
   touch-action: none;
   flex-shrink: 0;
@@ -267,22 +297,41 @@ button {
 
 .modal-card,
 .menu-card {
-  width: min(430px, 92vw);
+  position: relative;
+  width: min(448px, 92vw);
   max-height: 92dvh;
   overflow-y: auto;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: 20px 20px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, #fffaf2 0%, #fdf2df 100%);
+  padding: 22px 22px 20px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffcf6 0%, #fcecd2 100%);
   border: 4px solid var(--outline);
-  box-shadow: 0 16px 34px rgba(74, 53, 37, 0.25);
+  box-shadow:
+    0 8px 0 var(--outline),
+    0 18px 34px rgba(74, 53, 37, 0.26),
+    inset 0 3px 0 rgba(255, 255, 255, 0.85);
   text-align: center;
+}
+
+.menu-card::before {
+  content: '';
+  display: block;
+  height: 10px;
+  margin: -22px -22px 14px;
+  border-radius: 20px 20px 0 0;
+  border-bottom: 2.5px solid var(--outline);
+  background: repeating-linear-gradient(
+    90deg,
+    #9ac2e0 0 14px,
+    #fdf6ec 14px 28px
+  );
 }
 
 .modal-title {
   margin: 0 0 6px;
-  font-size: 25px;
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-size: 26px;
   color: var(--outline);
 }
 
@@ -310,20 +359,25 @@ button {
   justify-content: center;
   gap: 14px;
   margin-bottom: 14px;
-  font-size: 30px;
 }
 
 .bone-badge {
-  opacity: 0.25;
+  display: inline-flex;
+  opacity: 0.28;
   filter: grayscale(1);
-  transform: scale(0.9);
+  transform: scale(1.1);
   transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.bone-badge .ui-svg-bone {
+  width: 38px;
+  height: 24px;
 }
 
 .bone-badge.is-earned {
   opacity: 1;
-  filter: none;
-  transform: scale(1.1);
+  filter: drop-shadow(0 3px 4px rgba(242, 159, 75, 0.35));
+  transform: scale(1.25);
 }
 
 .criteria-list {
@@ -332,10 +386,17 @@ button {
   margin: 0 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   font-size: 13.5px;
   font-weight: 700;
-  color: rgba(74, 53, 37, 0.55);
+  color: rgba(74, 53, 37, 0.58);
+}
+
+.criteria-list li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 
 .criteria-list li.is-ok {
@@ -350,17 +411,28 @@ button {
 }
 
 .cozy-btn {
-  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 22px;
   border-radius: 999px;
   border: 3px solid var(--outline);
-  background: var(--terracotta);
-  color: var(--cream);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 4px 0 var(--outline);
+  background: linear-gradient(180deg, #ffe285 0%, #f3a64b 100%);
+  color: var(--outline);
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  box-shadow:
+    0 4px 0 var(--outline),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+}
+
+.cozy-btn:hover {
+  filter: brightness(1.03);
 }
 
 .cozy-btn:active {
@@ -369,7 +441,7 @@ button {
 }
 
 .cozy-btn-secondary {
-  background: var(--soft-blue);
+  background: linear-gradient(180deg, #cde5f5 0%, #97c1dc 100%);
   color: var(--outline);
 }
 
@@ -387,53 +459,34 @@ button {
   display: none !important;
 }
 
-.menu-hero-wrap {
+.menu-logo-img-wrap {
   position: relative;
-  width: 148px;
-  height: 148px;
-  margin: 0 auto 6px;
-  border-radius: 50%;
-  border: 4px solid var(--outline);
-  background: radial-gradient(circle at 50% 38%, #fffdf8 0%, #f9e4ba 100%);
-  box-shadow:
-    0 6px 0 var(--outline),
-    0 12px 22px rgba(74, 53, 37, 0.18);
-  overflow: visible;
-  animation: heroFloat 3.4s ease-in-out infinite;
+  margin: 0 auto 8px;
+  width: min(370px, 84vw);
 }
 
-.menu-hero-img {
+.menu-logo-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+  height: auto;
   display: block;
+  filter: drop-shadow(0 5px 10px rgba(74, 53, 37, 0.16));
+  animation: heroFloat 3.6s ease-in-out infinite;
 }
 
-.menu-sparkle {
-  position: absolute;
-  font-size: 18px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 2px rgba(74, 53, 37, 0.22));
-  pointer-events: none;
-}
-
-.menu-sparkle-tl {
-  top: 4px;
-  left: -6px;
-  transform: rotate(-14deg);
-}
-
-.menu-sparkle-tr {
-  top: 6px;
-  right: -6px;
-  transform: rotate(12deg);
-}
-
-.menu-sparkle-br {
-  bottom: 4px;
-  right: -4px;
-  transform: rotate(10deg);
+.menu-bones-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 15px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  border: 2.5px solid var(--outline);
+  background: linear-gradient(180deg, #fffdf8 0%, #fae7c8 100%);
+  box-shadow: 0 3px 0 var(--outline);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--outline);
 }
 
 @keyframes heroFloat {
@@ -541,15 +594,26 @@ button {
 }
 
 .cozy-chip-btn {
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 2.5px solid var(--outline);
-  background: var(--beige);
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e4c8 100%);
+  box-shadow: 0 3px 0 var(--outline);
   color: var(--outline);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.cozy-chip-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
 }
 
 /* --- Bölüm Seçimi --- */
@@ -560,10 +624,10 @@ button {
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 18px;
-  border-radius: 24px;
-  background: var(--cream);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffcf6 0%, #fcecd2 100%);
   border: 4px solid var(--outline);
-  box-shadow: 0 16px 34px rgba(74, 53, 37, 0.24);
+  box-shadow: 0 8px 0 var(--outline), 0 18px 34px rgba(74, 53, 37, 0.24);
 }
 
 .level-select-header {
@@ -697,13 +761,8 @@ button {
 }
 
 @media (max-width: 480px) {
-  .menu-hero-wrap {
-    width: 116px;
-    height: 116px;
-  }
-
-  .menu-logo-wrap {
-    max-width: 280px;
+  .menu-logo-img-wrap {
+    width: min(295px, 80vw);
   }
 
   .level-grid {
@@ -729,14 +788,8 @@ button {
     padding: 14px 16px;
   }
 
-  .menu-hero-wrap {
-    width: 96px;
-    height: 96px;
-    margin-bottom: 4px;
-  }
-
-  .menu-logo-wrap {
-    max-width: 250px;
+  .menu-logo-img-wrap {
+    width: min(230px, 56vw);
     margin-bottom: 4px;
   }
 
@@ -745,8 +798,9 @@ button {
     margin-bottom: 8px;
   }
 
-  .menu-bones-line {
-    font-size: 13.5px;
+  .menu-bones-pill {
+    font-size: 13px;
+    padding: 4px 12px;
     margin-bottom: 10px;
   }
 

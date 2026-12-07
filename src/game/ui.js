@@ -1,5 +1,25 @@
 import { GAME_STATES } from './constants.js';
 
+const UI_ICONS = {
+  bone: `<svg class="ui-svg ui-svg-bone" viewBox="0 0 28 18" fill="none" aria-hidden="true"><path d="M6.2 4.3a3.1 3.1 0 1 0-3.3 4.7 3.1 3.1 0 1 0 3.3 4.7l2.1-1.3h11.4l2.1 1.3a3.1 3.1 0 1 0 3.3-4.7 3.1 3.1 0 1 0-3.3-4.7l-2.1 1.3H8.3L6.2 4.3Z" fill="#ffd966" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 7.4h9" stroke="#fff7df" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  soundOn: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9.5h4.2l5-4v13l-5-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="#ffd966" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.2 6a8.5 8.5 0 0 1 0 12" stroke="#4a3525" stroke-width="2" stroke-linecap="round"/></svg>`,
+  soundOff: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9.5h4.2l5-4v13l-5-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="#e6d3b8" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 9.5l4 5m0-5l-4 5" stroke="#d9534f" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  dress: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 4h7l-1.5 4.2L19 19H5l5-10.8L8.5 4Z" fill="#9ac2e0" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 8.2h5" stroke="#fdf6ec" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  paw: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="4.6" ry="3.8" fill="#f29f4b" stroke="#4a3525" stroke-width="1.9"/><circle cx="6.2" cy="10.2" r="2.1" fill="#f29f4b" stroke="#4a3525" stroke-width="1.8"/><circle cx="10" cy="7.2" r="2.1" fill="#f29f4b" stroke="#4a3525" stroke-width="1.8"/><circle cx="14.4" cy="7.2" r="2.1" fill="#f29f4b" stroke="#4a3525" stroke-width="1.8"/><circle cx="18" cy="10.2" r="2.1" fill="#f29f4b" stroke="#4a3525" stroke-width="1.8"/></svg>`,
+  sock: `<svg class="ui-svg ui-svg-sock" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4h6v7.5l3.2 2.8a3.2 3.2 0 0 1-4.2 4.8L9 15.2V4Z" fill="#fdf6ec" stroke="#4a3525" stroke-width="2" stroke-linejoin="round"/><path d="M9 7.2h6" stroke="#e07b54" stroke-width="2.2"/><path d="M14.8 18.8a2.6 2.6 0 0 0 3.4-3.7" stroke="#e07b54" stroke-width="2" stroke-linecap="round"/></svg>`,
+  clock: `<svg class="ui-svg ui-svg-clock" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12.5" r="8.5" fill="#fff7e2" stroke="#4a3525" stroke-width="2"/><path d="M12 8v4.8l3.2 1.8" stroke="#4a3525" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  menu: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  reset: `<svg class="ui-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 10A7 7 0 1 1 7 16.6" stroke="#4a3525" stroke-width="2.3" stroke-linecap="round"/><path d="M4.5 5.8v4.6h4.6" stroke="#4a3525" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  check: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#9ab892" stroke="#4a3525" stroke-width="1.8"/><path d="M6.4 10.2l2.4 2.5 4.8-5" stroke="#fffdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  circle: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#f3e3cc" stroke="#4a3525" stroke-width="1.8" opacity="0.65"/></svg>`,
+  arrowLeft: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 5l-5 5 5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  arrowRight: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 5l5 5-5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+
+function svgIcon(name) {
+  return UI_ICONS[name] || '';
+}
+
 /**
  * Ekranlar (Açılış, Bölüm Seçimi, Sonuç), sade oyun içi HUD ve
  * mobil çoklu dokunmatik buton yöneticisi.
@@ -36,84 +56,42 @@ export class UIManager {
 
   setMuted(muted) {
     if (!this.muteBtn) return;
-    this.muteBtn.textContent = muted ? '🔇' : '🔊';
+    this.muteBtn.innerHTML = svgIcon(muted ? 'soundOff' : 'soundOn');
     this.muteBtn.title = muted ? 'Sesi Aç' : 'Sesi Kapat';
     this.muteBtn.setAttribute('aria-label', muted ? 'Sesi Aç' : 'Sesi Kapat');
   }
 
   showMenu({ totalBones, maxBones, muted, outfit }) {
     if (!this.screenEl) return;
-    const outfitLabel = outfit === 'gingham' ? '👗 Pötikare' : '🐾 Doğal';
+    const outfitLabel =
+      outfit === 'gingham'
+        ? `${svgIcon('dress')}<span>Pötikare</span>`
+        : `${svgIcon('paw')}<span>Doğal</span>`;
     this.screenEl.innerHTML = `
       <div class="menu-card">
-        <div class="menu-hero-wrap">
-          <span class="menu-sparkle menu-sparkle-tl" aria-hidden="true">🐾</span>
-          <span class="menu-sparkle menu-sparkle-tr" aria-hidden="true">✨</span>
-          <img
-            src="./assets/sprites/lily_hero.png"
-            alt="Lily"
-            class="menu-hero-img"
-          />
-          <span class="menu-sparkle menu-sparkle-br" aria-hidden="true">🍪</span>
-        </div>
-        <div class="menu-logo-wrap" role="heading" aria-level="1" aria-label="Operasyon Lily">
+        <div class="menu-logo-img-wrap">
           <h1 class="menu-title-sr">Operasyon Lily</h1>
-          <svg
-            class="menu-logo-svg"
-            viewBox="0 0 420 124"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="lilyWordGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffd966" />
-                <stop offset="48%" stop-color="#f29f4b" />
-                <stop offset="100%" stop-color="#d9623b" />
-              </linearGradient>
-              <linearGradient id="opWordGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fffdf8" />
-                <stop offset="100%" stop-color="#fae5c3" />
-              </linearGradient>
-            </defs>
-            <text
-              x="210"
-              y="40"
-              text-anchor="middle"
-              class="logo-text-op logo-shadow"
-            >OPERASYON</text>
-            <text
-              x="210"
-              y="36"
-              text-anchor="middle"
-              class="logo-text-op"
-              fill="url(#opWordGrad)"
-            >OPERASYON</text>
-            <text
-              x="210"
-              y="108"
-              text-anchor="middle"
-              class="logo-text-lily logo-shadow"
-            >LİLY</text>
-            <text
-              x="210"
-              y="102"
-              text-anchor="middle"
-              class="logo-text-lily"
-              fill="url(#lilyWordGrad)"
-            >LİLY</text>
-          </svg>
+          <img
+            src="./assets/sprites/menu_logo.png"
+            alt="Operasyon Lily"
+            class="menu-logo-img"
+          />
         </div>
         <p class="menu-desc">
           Gizli mamaları ve kayıp çorapları kap, yakalanmadan yatağına dön!
         </p>
-        <div class="menu-bones-line">🦴 ${totalBones} / ${maxBones} Kemik</div>
+        <div class="menu-bones-pill">
+          ${svgIcon('bone')}
+          <span>${totalBones} / ${maxBones} Kemik</span>
+        </div>
         <div class="menu-actions">
           <button type="button" class="cozy-btn cozy-btn-lg" data-menu-play>Oyna</button>
           <button type="button" class="cozy-btn cozy-btn-secondary" data-menu-levels>Bölümler</button>
         </div>
         <div class="menu-tools-row">
           <button type="button" class="cozy-chip-btn" data-menu-mute>
-            ${muted ? '🔇 Ses Kapalı' : '🔊 Ses Açık'}
+            ${svgIcon(muted ? 'soundOff' : 'soundOn')}
+            <span>${muted ? 'Ses Kapalı' : 'Ses Açık'}</span>
           </button>
           <button type="button" class="cozy-chip-btn" data-menu-outfit>
             ${outfitLabel}
@@ -146,7 +124,7 @@ export class UIManager {
         const bonesHtml = [1, 2, 3]
           .map(
             (b) =>
-              `<span class="bone-mini ${b <= saved.bones ? 'is-earned' : ''}">🦴</span>`,
+              `<span class="bone-mini ${b <= saved.bones ? 'is-earned' : ''}">${svgIcon('bone')}</span>`,
           )
           .join('');
         const timeText =
@@ -172,7 +150,7 @@ export class UIManager {
     this.screenEl.innerHTML = `
       <div class="level-select-wrap">
         <div class="level-select-header">
-          <button type="button" class="cozy-chip-btn" data-back-menu>← Menü</button>
+          <button type="button" class="cozy-chip-btn" data-back-menu>${svgIcon('arrowLeft')}<span>Menü</span></button>
           <h2 class="level-select-title">Bölüm Seçimi</h2>
           <span class="level-select-spacer"></span>
         </div>
@@ -213,7 +191,7 @@ export class UIManager {
       this.statusPillEl.classList.add('is-danger');
     } else {
       const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
-      this.statusTextEl.textContent = `Bölüm ${info.levelIndex + 1} • ⏳ ${rem}s`;
+      this.statusTextEl.textContent = `Bölüm ${info.levelIndex + 1} • ${rem}s`;
       this.statusPillEl.classList.toggle('is-danger', rem <= 10);
     }
 
@@ -227,7 +205,7 @@ export class UIManager {
       const bonesHtml = [1, 2, 3]
         .map(
           (i) =>
-            `<span class="bone-badge ${i <= (result.bones || 1) ? 'is-earned' : ''}">🦴</span>`,
+            `<span class="bone-badge ${i <= (result.bones || 1) ? 'is-earned' : ''}">${svgIcon('bone')}</span>`,
         )
         .join('');
 
@@ -237,12 +215,12 @@ export class UIManager {
           <p class="modal-sub">"Ben hep burada yatıyordum..." Zzz...</p>
           <div class="bones-row">${bonesHtml}</div>
           <ul class="criteria-list">
-            <li class="is-ok">✓ Operasyonu tamamla</li>
+            <li class="is-ok">${svgIcon('check')}<span>Operasyonu tamamla</span></li>
             <li class="${result.fastClear ? 'is-ok' : ''}">
-              ${result.fastClear ? '✓' : '○'} Hızlı bitir (${result.time.toFixed(1)}s / ${result.parTime}s)
+              ${result.fastClear ? svgIcon('check') : svgIcon('circle')}<span>Hızlı bitir (${result.time.toFixed(1)}s / ${result.parTime}s)</span>
             </li>
             <li class="${result.bonusCollected ? 'is-ok' : ''}">
-              ${result.bonusCollected ? '✓' : '○'} Gizli ganimeti topla
+              ${result.bonusCollected ? svgIcon('check') : svgIcon('circle')}<span>Gizli ganimeti topla</span>
             </li>
           </ul>
           <div class="modal-actions">
@@ -250,7 +228,7 @@ export class UIManager {
             <button type="button" class="cozy-btn cozy-btn-secondary" data-modal-retry>Tekrar Oyna</button>
             ${
               result.hasNextLevel
-                ? '<button type="button" class="cozy-btn" data-modal-next>Sonraki Bölüm →</button>'
+                ? `<button type="button" class="cozy-btn" data-modal-next><span>Sonraki Bölüm</span>${svgIcon('arrowRight')}</button>`
                 : ''
             }
           </div>
@@ -319,10 +297,11 @@ export class UIManager {
           data-action-menu
           aria-label="Menü"
           title="Menü"
-        >☰</button>
+        >${svgIcon('menu')}</button>
         <div class="hud-pill hud-status-pill" data-hud-status>
-          <span data-hud-status-text>Bölüm 1 • ⏳ 42s</span>
-          <span class="hud-bonus-dot" data-hud-bonus title="Gizli Ganimet">🧦</span>
+          ${svgIcon('clock')}
+          <span data-hud-status-text>Bölüm 1 • 42s</span>
+          <span class="hud-bonus-dot" data-hud-bonus title="Gizli Ganimet">${svgIcon('sock')}</span>
         </div>
         <div class="hud-right-group">
           <button
@@ -331,14 +310,14 @@ export class UIManager {
             data-action-mute
             aria-label="${muted ? 'Sesi Aç' : 'Sesi Kapat'}"
             title="${muted ? 'Sesi Aç' : 'Sesi Kapat'}"
-          >${muted ? '🔇' : '🔊'}</button>
+          >${svgIcon(muted ? 'soundOff' : 'soundOn')}</button>
           <button
             type="button"
             class="hud-icon-btn"
             data-action="reset"
             aria-label="Bölümü Sıfırla"
             title="Sıfırla (R)"
-          >↺</button>
+          >${svgIcon('reset')}</button>
         </div>
       </div>
       <div class="screen-overlay" data-screen-overlay></div>
