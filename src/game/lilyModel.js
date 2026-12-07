@@ -39,10 +39,11 @@ export function drawLily(ctx, lily, options = {}) {
       lily.outfit !== 'natural'
         ? (assets?.get('lily_sleep_gingham') ?? assets?.get('lily_sleep') ?? null)
         : (assets?.get('lily_sleep') ?? null);
-  } else if (lily.outfit !== 'natural') {
-    idleSprite = assets?.get('lily_idle') ?? null;
-    runSprite = assets?.get('lily_run') ?? null;
-    carrySprite = assets?.get('lily_carry') ?? null;
+  } else {
+    const prefix = lily.outfit === 'natural' ? 'lily_natural_' : 'lily_';
+    idleSprite = assets?.get(`${prefix}idle`) ?? null;
+    runSprite = assets?.get(`${prefix}run`) ?? null;
+    carrySprite = assets?.get(`${prefix}carry`) ?? null;
     sprite = idleSprite ?? runSprite ?? carrySprite;
   }
 
