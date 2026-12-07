@@ -19,6 +19,7 @@ export const SPRITE_MANIFEST = {
   sude_caught_hold: 'assets/sprites/sude_caught_hold.png',
   sude_caught_hold_natural: 'assets/sprites/sude_caught_hold_natural.png',
   sude_caught_crouch: 'assets/sprites/sude_caught_crouch.png',
+  sude_caught_crouch_natural: 'assets/sprites/sude_caught_crouch_natural.png',
   pouf: 'assets/sprites/pouf.png',
   robot_vacuum: 'assets/sprites/robot_vacuum.png',
   bouncy_couch: 'assets/sprites/bouncy_couch.png',

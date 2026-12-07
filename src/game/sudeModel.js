@@ -18,14 +18,17 @@ export function drawSude(ctx, sude, options = {}) {
 
   const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
   const idleSprite = assets?.get('sude_idle') ?? null;
+  const crouchKey =
+    sude.lilyOutfit === 'natural'
+      ? 'sude_caught_crouch_natural'
+      : 'sude_caught_crouch';
   const isCrouchStage =
     mood === 'caught' &&
     sude.caughtHold &&
-    sude.lilyOutfit !== 'natural' &&
     (sude.caughtElapsed ?? 1) < 0.42 &&
-    Boolean(assets?.get('sude_caught_crouch'));
+    Boolean(assets?.get(crouchKey));
   const holdKey = isCrouchStage
-    ? 'sude_caught_crouch'
+    ? crouchKey
     : sude.lilyOutfit === 'natural'
       ? 'sude_caught_hold_natural'
       : 'sude_caught_hold';
