@@ -126,6 +126,9 @@ export class AudioManager {
       case 'switch':
         this.#playSequence([440, 659.25], 0.05, 0.11, 'sine');
         break;
+      case 'doorbell':
+        this.#playDoorbell();
+        break;
       case 'tick':
         this.#playTone(960, 720, 0.04, 'sine', 0.08);
         break;
@@ -392,5 +395,43 @@ export class AudioManager {
     filter.connect(gain);
     gain.connect(this.ctx.destination);
     src.start();
+  }
+
+  #playDoorbell() {
+    const now = this.ctx.currentTime;
+    const notes = [
+      { freq: 659.25, delay: 0, dur: 0.28 },
+      { freq: 523.25, delay: 0.24, dur: 0.44 },
+    ];
+    for (const { freq, delay, dur } of notes) {
+      const start = now + delay;
+      const osc = this.ctx.createOscillator();
+      const overtone = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const overGain = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      overGain.gain.setValueAtTime(0.001, start);
+      overGain.gain.linearRampToValueAtTime(0.05, start + 0.012);
+      overGain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.6);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      gain.connect(this.ctx.destination);
+      overGain.connect(this.ctx.destination);
+
+      osc.start(start);
+      overtone.start(start);
+      osc.stop(start + dur);
+      overtone.stop(start + dur);
+    }
   }
 }

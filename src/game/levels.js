@@ -84,6 +84,7 @@ export const LEVELS = [
       { x: 745, y: 240, w: 155, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 455, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 9.5, ringDuration: 3.4, pullStrength: 130 },
       { type: 'bouncy_couch', x: 245, y: 418, w: 136, h: 48 },
       { type: 'falling_pillow', x: 583, y: 131, w: 60, h: 34, targetY: 432 },
     ],
@@ -294,6 +295,7 @@ export const LEVELS = [
       { x: 765, y: 232, w: 165, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.0, interval: 9.0, ringDuration: 3.6, pullStrength: 135 },
       { type: 'creaky_floor', x: 162, y: 458, w: 64, h: 10 },
       { type: 'grumpy_cat', x: 268, y: 154, w: 56, h: 36 },
       { type: 'pouf', x: 270, y: 416, w: 58, h: 50 },
@@ -435,6 +437,7 @@ export const LEVELS = [
       { x: 755, y: 320, w: 185, h: 20, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.5, interval: 8.8, ringDuration: 3.6, pullStrength: 135 },
       { type: 'bouncy_couch', x: 165, y: 418, w: 105, h: 48 },
       // Yüksek raftaki puf: itilip yere düşürülmeli!
       { type: 'pouf', x: 295, y: 200, w: 58, h: 50 },
@@ -569,6 +572,7 @@ export const LEVELS = [
       { x: 785, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
+      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 4.0, interval: 8.5, ringDuration: 3.8, pullStrength: 140 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       { type: 'pouf', x: 295, y: 190, w: 58, h: 50 },
       { type: 'creaky_floor', x: 245, y: 458, w: 56, h: 10 },

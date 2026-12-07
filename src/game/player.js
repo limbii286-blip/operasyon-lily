@@ -53,7 +53,15 @@ export class Lily {
    * @param {{ width: number, height: number }} worldBounds
    * @param {Array<import('./entities.js').Pouf>} [pushables]
    */
-  update(dt, input, platforms, worldBounds, pushables = [], pushBlockers = platforms) {
+  update(
+    dt,
+    input,
+    platforms,
+    worldBounds,
+    pushables = [],
+    pushBlockers = platforms,
+    externalPullVx = 0,
+  ) {
     this.animTime += dt;
     this.blinkTimer += dt;
     this.justJumped = false;
@@ -114,13 +122,20 @@ export class Lily {
     const maxSpeed = this.isPushing ? PHYSICS.pushSpeed : PHYSICS.moveSpeed;
     if (moveDir !== 0) {
       this.facing = moveDir;
-      const targetVx = moveDir * maxSpeed;
+      const pull = this.isPushing ? externalPullVx * 0.45 : externalPullVx;
+      const targetVx = moveDir * maxSpeed + pull;
       const accel = this.onGround ? 18 : 11;
       this.vx += (targetVx - this.vx) * Math.min(1, accel * dt);
     } else if (this.knockbackTimer <= 0) {
-      const friction = this.onGround ? PHYSICS.groundFriction : PHYSICS.airFriction;
-      this.vx *= Math.pow(friction, dt * 60);
-      if (Math.abs(this.vx) < 4) this.vx = 0;
+      if (externalPullVx !== 0) {
+        this.facing = Math.sign(externalPullVx);
+        const accel = this.onGround ? 12 : 7;
+        this.vx += (externalPullVx - this.vx) * Math.min(1, accel * dt);
+      } else {
+        const friction = this.onGround ? PHYSICS.groundFriction : PHYSICS.airFriction;
+        this.vx *= Math.pow(friction, dt * 60);
+        if (Math.abs(this.vx) < 4) this.vx = 0;
+      }
     }
 
     // Coyote time ve jump buffer

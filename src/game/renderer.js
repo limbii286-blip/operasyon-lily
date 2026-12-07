@@ -77,11 +77,18 @@ export class Renderer {
     this.#drawBackground(ctx, state.roomTheme || 'kitchen', elapsed, vpX);
     this.#drawPlatforms(ctx, platforms, vpX, state.roomTheme || 'kitchen');
 
+    for (const entity of entities) {
+      if (entity.type === 'front_door') {
+        this.#drawFrontDoor(ctx, entity, elapsed, vpX);
+      }
+    }
+
     if (state.bed) {
       this.#drawBed(ctx, state.bed, state.state === GAME_STATES.ESCAPE, elapsed);
     }
 
     for (const entity of entities) {
+      if (entity.type === 'front_door') continue;
       this.#drawEntity(ctx, entity, elapsed, vpX, platforms, entities);
     }
 
@@ -848,6 +855,124 @@ export class Renderer {
         radius: 7,
       });
     }
+  }
+
+  #drawFrontDoor(ctx, door, elapsed, vpX) {
+    const shakeX = door.ringing ? Math.sin((door.ringPhase || elapsed) * 42) * 1.5 : 0;
+    const dx = door.x + shakeX;
+    const dy = door.y;
+    const dw = door.w;
+    const dh = door.h;
+
+    ctx.save();
+    // Kapı önü hoşgeldin paspası (2.5D zemin düzleminde trapez)
+    ctx.fillStyle = '#c47b59';
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(dx + 6, 449);
+    ctx.lineTo(dx + dw - 6, 449);
+    ctx.lineTo(dx + dw + 4, 463);
+    ctx.lineTo(dx - 4, 463);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dış kapı kasası (2.5D)
+    drawBox25D(ctx, {
+      x: dx - 4,
+      y: dy - 4,
+      w: dw + 8,
+      h: dh - 14,
+      depth: 10,
+      vpX,
+      topColor: '#e2b684',
+      frontColor: COLORS.woodDark,
+      sideColor: '#5c3f27',
+      outline: COLORS.outline,
+      lineWidth: 2.6,
+      radius: 5,
+    });
+
+    // Kapı kanadı
+    const leafGrad = ctx.createLinearGradient(dx, dy, dx + dw, dy + dh - 16);
+    leafGrad.addColorStop(0, '#c28856');
+    leafGrad.addColorStop(1, '#9d693e');
+    ctx.fillStyle = leafGrad;
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 2.4;
+    this.#roundRect(ctx, dx + 3, dy + 3, dw - 6, dh - 20, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Üst & alt kapı göbek panelleri
+    ctx.strokeStyle = 'rgba(74, 53, 37, 0.35)';
+    ctx.lineWidth = 2;
+    this.#roundRect(ctx, dx + 11, dy + 12, dw - 22, 34, 3);
+    ctx.stroke();
+    this.#roundRect(ctx, dx + 11, dy + 54, dw - 22, 38, 3);
+    ctx.stroke();
+
+    // Pirinç kapı dürbünü & kapı kolu
+    ctx.fillStyle = COLORS.warmYellow;
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(dx + dw / 2, dy + 28, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(dx + dw - 13, dy + 58, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Kapı zili düğmesi (sağ kasada)
+    const bellX = dx + dw + 7;
+    const bellY = dy + 48;
+    ctx.fillStyle = door.ringing ? COLORS.warmYellow : COLORS.cream;
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 1.8;
+    this.#roundRect(ctx, bellX - 4, bellY - 6, 8, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Zil çalarken ses dalgaları ve "DİNG-DONG!" etiketi
+    if (door.ringing) {
+      const p = door.ringPhase || 0;
+      for (let i = 0; i < 2; i++) {
+        const phase = (p * 1.8 + i * 0.5) % 1;
+        const rad = 10 + phase * 32;
+        ctx.save();
+        ctx.globalAlpha = (1 - phase) * 0.8;
+        ctx.strokeStyle = i === 0 ? COLORS.warmYellow : COLORS.terracotta;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(bellX, bellY, rad, -Math.PI * 0.65, Math.PI * 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const bob = Math.sin(p * 16) * 2.5;
+      const bx = dx + dw / 2;
+      const by = dy - 18 + bob;
+      ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
+      const tw = ctx.measureText('DİNG-DONG!').width;
+      const bw = tw + 16;
+      ctx.fillStyle = COLORS.warmYellow;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.2;
+      this.#roundRect(ctx, bx - bw / 2, by - 11, bw, 22, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.outline;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('DİNG-DONG!', bx, by + 1);
+    }
+
+    ctx.restore();
   }
 
   #drawBed(ctx, bed, isEscape, elapsed) {

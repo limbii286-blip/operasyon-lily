@@ -14,6 +14,7 @@ import {
   CreakyFloor,
   CrumbleShelf,
   FallingPillow,
+  FrontDoor,
   Gate,
   GrumpyCat,
   MovingPlatform,
@@ -417,6 +418,22 @@ export class Game {
     ];
     const pushBlockers = [...solidPlatforms, ...vacuums];
 
+    const frontDoors = this.entities.filter((e) => e instanceof FrontDoor);
+    let doorPullVx = 0;
+    for (const door of frontDoors) {
+      door.update(dt);
+      if (door.justStartedRinging) {
+        this.audio.play('doorbell');
+        this.#spawnSparkles(door.x + door.w / 2, door.y + 30, 8, '#f4d37e');
+      }
+      if (door.ringing) {
+        const dx = door.x + door.w / 2 - (this.lily.x + this.lily.w / 2);
+        if (Math.abs(dx) > 16) {
+          doorPullVx += Math.sign(dx) * door.pullStrength;
+        }
+      }
+    }
+
     const preVy = this.lily.vy;
     this.lily.update(
       dt,
@@ -425,13 +442,15 @@ export class Game {
       this.worldBounds,
       pushables,
       pushBlockers,
+      doorPullVx,
     );
 
-    // Yatağının içindeyken duruyorsa kıvrılıp yatar; hareket/zıplama/havlama gelince hemen kalkar
+    // Yatağının içindeyken duruyorsa kıvrılıp yatar; hareket/zıplama/havlama/kapı zili gelince hemen kalkar
     if (
       this.bed &&
       this.lily.onGround &&
       Math.abs(this.lily.vx) < 8 &&
+      doorPullVx === 0 &&
       !this.input.state.left &&
       !this.input.state.right &&
       !this.input.state.jump &&
@@ -533,7 +552,8 @@ export class Game {
         entity instanceof MovingPlatform ||
         entity instanceof Gate ||
         entity instanceof CrumbleShelf ||
-        entity instanceof TimedSwitch
+        entity instanceof TimedSwitch ||
+        entity instanceof FrontDoor
       ) {
         continue;
       }

@@ -494,6 +494,43 @@ export class Bed extends BaseEntity {
   }
 }
 
+export class FrontDoor extends BaseEntity {
+  constructor(x, y, w = 68, h = 122, props = {}) {
+    super('front_door', x, y, w, h, {
+      interval: props.interval ?? 9.5,
+      ringDuration: props.ringDuration ?? 3.6,
+      pullStrength: props.pullStrength ?? 135,
+      timer: props.firstDelay ?? 3.5,
+      ringing: false,
+      ringTimer: 0,
+      ringPhase: 0,
+      justStartedRinging: false,
+      ...props,
+    });
+  }
+
+  update(dt) {
+    this.justStartedRinging = false;
+    if (this.ringing) {
+      this.ringTimer -= dt;
+      this.ringPhase += dt;
+      if (this.ringTimer <= 0) {
+        this.ringing = false;
+        this.ringTimer = 0;
+        this.timer = this.interval;
+      }
+    } else {
+      this.timer -= dt;
+      if (this.timer <= 0) {
+        this.ringing = true;
+        this.ringTimer = this.ringDuration;
+        this.ringPhase = 0;
+        this.justStartedRinging = true;
+      }
+    }
+  }
+}
+
 export class TargetLoot extends BaseEntity {
   constructor(x, y, w = 44, h = 40, props = {}) {
     super('target_loot', x, y, w, h, {
@@ -559,6 +596,8 @@ export function createEntityFromDef(def) {
       return new TimedSwitch(def.x, def.y, def.w, def.h, def);
     case 'crumble_shelf':
       return new CrumbleShelf(def.x, def.y, def.w, def.h, def);
+    case 'front_door':
+      return new FrontDoor(def.x, def.y, def.w ?? 68, def.h ?? 122, def);
     default:
       return new BaseEntity(def.type, def.x, def.y, def.w, def.h, def);
   }
