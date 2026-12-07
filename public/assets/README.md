@@ -24,3 +24,6 @@ Oyun varsayılan olarak tüm karakter, obje ve oda arka planlarını HTML5 Canva
 - `bg_kitchen.png`
 - `bg_living_room.png`
 - `bg_bedroom.png`
+
+## `audio/`
+- `lily_bark_1.wav` ve `lily_bark_2.wav` — Gerçek küçük köpek yavrusu havlama sesleri (Mixkit Sound Effects Free License, SFX #741 *"Happy puppy barks"* — telifsiz / ticari ve kişisel kullanıma uygun).

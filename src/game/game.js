@@ -46,6 +46,11 @@ export class Game {
       onRetry: () => this.loadLevel(this.currentLevelIndex),
       onNextLevel: () => this.nextLevel(),
       onSelectLevel: (idx) => this.loadLevel(idx),
+      onToggleMute: () => {
+        this.audio.unlock();
+        const muted = this.audio.toggleMute();
+        this.ui.setMuted(muted);
+      },
     });
 
     this.state = GAME_STATES.PLAYING;
@@ -63,6 +68,8 @@ export class Game {
     this.particles = [];
     this.barkWaves = [];
     this.runDustTimer = 0;
+    this.pushSoundTimer = 0;
+    this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = 0;
 
@@ -78,7 +85,7 @@ export class Game {
   async start() {
     window.addEventListener('resize', this.#onResize);
     this.input.attach();
-    this.ui.init(LEVELS.length);
+    this.ui.init(LEVELS.length, this.audio.muted);
     this.loadLevel(0);
     await this.assets.loadAll();
 
@@ -128,6 +135,8 @@ export class Game {
     this.particles = [];
     this.barkWaves = [];
     this.runDustTimer = 0;
+    this.pushSoundTimer = 0;
+    this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = def.escapeTime;
     this.state = GAME_STATES.PLAYING;
@@ -259,6 +268,14 @@ export class Game {
       }
     }
 
+    if (this.lily.isPushing && Math.abs(this.lily.vx) > 25) {
+      this.pushSoundTimer -= dt;
+      if (this.pushSoundTimer <= 0) {
+        this.pushSoundTimer = 0.24;
+        this.audio.play('push');
+      }
+    }
+
     if (this.lily.justBarked) {
       this.audio.play('bark');
       this.#handleBark();
@@ -347,6 +364,13 @@ export class Game {
     // Kaçış geri sayımı ve yatağa dönüş kontrolü
     if (this.state === GAME_STATES.ESCAPE) {
       this.escapeTimer -= dt;
+      if (this.escapeTimer > 0 && this.escapeTimer <= 4.0) {
+        const sec = Math.ceil(this.escapeTimer);
+        if (this.lastTickSec !== sec) {
+          this.lastTickSec = sec;
+          this.audio.play('tick');
+        }
+      }
       if (
         this.bed &&
         this.lily.onGround &&

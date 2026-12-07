@@ -44,13 +44,13 @@ Başlangıçta tüm karakter, obje ve oda arka planları HTML5 Canvas üzerinde 
   - PNG henüz yoksa (varsayılan durum) mevcut prosedürel Canvas illüstrasyon fonksiyonunu çalıştırır.
 - İsteğe bağlı PNG dosya anahtarları için `public/assets/README.md` dosyasına bakınız.
 
-## 5. Prosedürel Ses Kataloğu (Web Audio API)
+## 5. Ses Sistemi (Gerçek Havlama + Web Audio API)
 
-Harici `.mp3` veya `.wav` dosyası kullanılmadan tüm sesler `src/game/audio.js` içinde sentezlenir:
+Lily'nin havlama sesi sentezlenmez; gerçek, telifsiz küçük köpek yavrusu kaydından (`public/assets/audio/lily_bark_1.wav`, `lily_bark_2.wav` — Mixkit Sound Effects Free License) çalınır. Diğer tüm hafif etkileşim sesleri `src/game/audio.js` içinde Web Audio API ile prosedürel üretilir:
 
 | Ses Anahtarı | Tetikleyici | Karakter |
 | :--- | :--- | :--- |
-| `bark` | Havla aksiyonu | İki kısa, yumuşak frekans kaymalı sevimli havlama ("hav!") |
+| `bark` | Havla aksiyonu | Gerçek küçük köpek havlama kaydı (`lily_bark_1.wav` / `lily_bark_2.wav`) |
 | `jump` | Zıplama | Yukarı doğru kayan yumuşak sinüs/üçgen ton |
 | `land` | Yere iniş | Çok hafif, kısa düşük frekanslı pıtırtı |
 | `push` | Puf sürtünmesi | Filtrelenmiş yumuşak beyaz gürültü sürtünmesi |

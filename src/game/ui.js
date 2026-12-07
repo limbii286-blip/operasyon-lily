@@ -20,12 +20,20 @@ export class UIManager {
     this.timerEl = null;
     this.bonusEl = null;
     this.modalEl = null;
+    this.muteBtn = null;
     this.levelBtns = [];
   }
 
-  init(levelCount = 3) {
-    this.#renderHud(levelCount);
+  init(levelCount = 3, muted = false) {
+    this.#renderHud(levelCount, muted);
     this.#renderTouchControls();
+  }
+
+  setMuted(muted) {
+    if (!this.muteBtn) return;
+    this.muteBtn.textContent = muted ? '🔇' : '🔊';
+    this.muteBtn.title = muted ? 'Sesi Aç' : 'Sesi Kapat';
+    this.muteBtn.setAttribute('aria-label', muted ? 'Sesi Aç' : 'Sesi Kapat');
   }
 
   /**
@@ -133,7 +141,7 @@ export class UIManager {
     this.modalEl.innerHTML = '';
   }
 
-  #renderHud(levelCount = 3) {
+  #renderHud(levelCount = 3, muted = false) {
     const levelTabs = Array.from({ length: levelCount }, (_, idx) => {
       return `<button type="button" class="hud-level-btn" data-level-idx="${idx}">${idx + 1}</button>`;
     }).join('');
@@ -150,6 +158,13 @@ export class UIManager {
           <button
             type="button"
             class="hud-icon-btn"
+            data-action-mute
+            aria-label="${muted ? 'Sesi Aç' : 'Sesi Kapat'}"
+            title="${muted ? 'Sesi Aç' : 'Sesi Kapat'}"
+          >${muted ? '🔇' : '🔊'}</button>
+          <button
+            type="button"
+            class="hud-icon-btn"
             data-action="reset"
             aria-label="Bölümü Sıfırla"
             title="Sıfırla (R)"
@@ -163,7 +178,12 @@ export class UIManager {
     this.timerEl = this.uiLayer.querySelector('[data-hud-timer]');
     this.bonusEl = this.uiLayer.querySelector('[data-hud-bonus]');
     this.modalEl = this.uiLayer.querySelector('[data-modal]');
+    this.muteBtn = this.uiLayer.querySelector('[data-action-mute]');
     this.levelBtns = [...this.uiLayer.querySelectorAll('[data-level-idx]')];
+
+    this.muteBtn?.addEventListener('click', () => {
+      this.callbacks.onToggleMute?.();
+    });
 
     for (const btn of this.levelBtns) {
       btn.addEventListener('click', () => {

@@ -1,4 +1,3 @@
-import './styles/main.css';
 import { Game } from './game/game.js';
 
 const canvas = document.getElementById('game-canvas');
