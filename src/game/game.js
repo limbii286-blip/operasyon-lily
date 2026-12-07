@@ -92,6 +92,8 @@ export class Game {
     this.levelTimer = 0;
     this.escapeTimer = 0;
     this.sudeX = WORLD_WIDTH + 40;
+    this.ekoAttacking = false;
+    this.pendingLoseReason = '';
 
     this.elapsed = 0;
     this.accumulator = 0;
@@ -205,6 +207,8 @@ export class Game {
     this.levelTimer = 0;
     this.escapeTimer = def.escapeTime;
     this.sudeX = WORLD_WIDTH + 40;
+    this.ekoAttacking = false;
+    this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
       this.state = GAME_STATES.PLAYING;
@@ -289,7 +293,30 @@ export class Game {
 
     if (this.state !== GAME_STATES.PLAYING && this.state !== GAME_STATES.ESCAPE) {
       for (const entity of this.entities) {
-        if (entity instanceof GrumpyCat) entity.update(dt);
+        if (entity instanceof GrumpyCat) entity.update(dt, { lily: this.lily });
+      }
+      this.#updateEffects(dt);
+      return;
+    }
+
+    if (this.ekoAttacking) {
+      this.lily.animTime += dt;
+      this.lily.blinkTimer += dt;
+      for (const entity of this.entities) {
+        if (!(entity instanceof GrumpyCat)) continue;
+        entity.update(dt, { lily: this.lily });
+        if (entity.justHitLily) {
+          this.ekoAttacking = false;
+          this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 10);
+          this.#spawnSparkles(
+            this.lily.x + this.lily.w / 2,
+            this.lily.y + this.lily.h / 2,
+            10,
+            '#d9534f',
+          );
+          this.#loseLevel(this.pendingLoseReason, 'Yandın!');
+          return;
+        }
       }
       this.#updateEffects(dt);
       return;
@@ -426,6 +453,9 @@ export class Game {
     if (this.lily.justBarked) {
       this.audio.play('bark');
       this.#handleBark();
+      if (this.ekoAttacking) {
+        return;
+      }
     }
 
     // Varlık güncellemeleri
@@ -451,14 +481,10 @@ export class Game {
 
         if (footOverlap) {
           entity.triggered = true;
-          for (const other of this.entities) {
-            if (other instanceof GrumpyCat) {
-              other.wakeUp();
-            }
-          }
           this.audio.play('creak');
-          this.audio.play('catWake');
-          this.#loseLevel("Gıcırdayan parke uyuyan huysuz kedi Eko'yu uyandırdı!");
+          this.#triggerEkoAttack(
+            "Gıcırdayan parke Eko'yu uyandırdı ve üstüne atladı!",
+          );
           return;
         }
       }
@@ -583,6 +609,31 @@ export class Game {
         }
       }
     }
+
+    // Eko uyuyan bölümlerde havlarsan uyanıp üstüne atlar!
+    const hasSleepingCat = this.entities.some(
+      (e) => e instanceof GrumpyCat && !e.awake,
+    );
+    if (hasSleepingCat) {
+      this.#triggerEkoAttack("Havlama sesin Eko'yu uyandırdı ve üstüne atladı!");
+    }
+  }
+
+  #triggerEkoAttack(reason) {
+    if (this.ekoAttacking) return;
+    let wokeAny = false;
+    for (const entity of this.entities) {
+      if (entity instanceof GrumpyCat && !entity.awake) {
+        entity.wakeUp(this.lily.x);
+        wokeAny = true;
+      }
+    }
+    if (!wokeAny) return;
+    this.ekoAttacking = true;
+    this.pendingLoseReason = reason;
+    this.lily.vx = 0;
+    this.lily.animState = 'idle';
+    this.audio.play('catWake');
   }
 
   #winLevel() {
@@ -614,13 +665,15 @@ export class Game {
 
   /**
    * @param {string} reason
+   * @param {string} [title]
    */
-  #loseLevel(reason) {
+  #loseLevel(reason, title = 'Yakalandın!') {
     this.state = GAME_STATES.CAUGHT;
     this.audio.play('caught');
     this.ui.setTouchControlsVisible(false);
     this.ui.showResult({
       won: false,
+      title,
       reason,
     });
   }

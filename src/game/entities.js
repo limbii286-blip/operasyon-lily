@@ -216,21 +216,64 @@ export class GrumpyCat extends BaseEntity {
   constructor(x, y, w = 56, h = 36, props = {}) {
     super('grumpy_cat', x, y, w, h, {
       awake: false,
+      attackState: 'sleep', // sleep | startled | pouncing | landed
+      startleTimer: 0,
+      pounceProgress: 0,
+      pounceStartX: x,
+      pounceStartY: y,
+      facing: -1,
+      justHitLily: false,
       wakeAnim: 0,
       sleepPhase: 0,
       ...props,
     });
   }
 
-  wakeUp() {
+  wakeUp(targetX = this.x) {
+    if (this.awake) return;
     this.awake = true;
+    this.attackState = 'startled';
+    this.startleTimer = 0.28;
+    this.pounceProgress = 0;
+    this.pounceStartX = this.x;
+    this.pounceStartY = this.y;
+    this.facing = targetX < this.x ? -1 : 1;
     this.wakeAnim = 1;
   }
 
-  update(dt) {
+  update(dt, context = {}) {
+    this.justHitLily = false;
     this.sleepPhase += dt * 2.4;
     if (this.wakeAnim > 0) {
       this.wakeAnim = Math.max(0, this.wakeAnim - dt * 2.5);
+    }
+
+    if (this.attackState === 'startled') {
+      this.startleTimer = Math.max(0, this.startleTimer - dt);
+      if (this.startleTimer === 0) {
+        this.attackState = 'pouncing';
+        this.pounceProgress = 0;
+      }
+      return;
+    }
+
+    if (this.attackState === 'pouncing' && context.lily) {
+      this.pounceProgress = Math.min(1, this.pounceProgress + dt / 0.42);
+      const targetX = context.lily.x;
+      const targetY = context.lily.y - 6;
+      const arc = -Math.sin(this.pounceProgress * Math.PI) * 95;
+      this.x =
+        this.pounceStartX + (targetX - this.pounceStartX) * this.pounceProgress;
+      this.y =
+        this.pounceStartY +
+        (targetY - this.pounceStartY) * this.pounceProgress +
+        arc;
+      this.facing = targetX < this.pounceStartX ? -1 : 1;
+
+      if (this.pounceProgress >= 1) {
+        this.attackState = 'landed';
+        this.justHitLily = true;
+      }
     }
   }
 }

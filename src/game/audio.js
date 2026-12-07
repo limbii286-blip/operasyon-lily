@@ -13,6 +13,7 @@ const PANT_FILES = [
   'lily_pant_1.wav',
   'lily_pant_2.wav',
 ];
+const CAT_FILES = ['eko_angry.wav'];
 
 export class AudioManager {
   constructor() {
@@ -32,6 +33,12 @@ export class AudioManager {
     this.pantElements = [];
     this.pantLoading = false;
     this.pantIndex = 0;
+
+    /** @type {Array<AudioBuffer>} */
+    this.catBuffers = [];
+    /** @type {Array<HTMLAudioElement>} */
+    this.catElements = [];
+    this.catLoading = false;
 
     this.#preloadHtmlAudio();
   }
@@ -54,6 +61,9 @@ export class AudioManager {
     }
     if (this.ctx && !this.pantLoading && this.pantBuffers.length === 0) {
       this.#loadPantBuffers();
+    }
+    if (this.ctx && !this.catLoading && this.catBuffers.length === 0) {
+      this.#loadCatBuffers();
     }
   }
 
@@ -81,6 +91,10 @@ export class AudioManager {
       this.#playRealPant();
       return;
     }
+    if (soundName === 'catWake') {
+      this.#playRealCatWake();
+      return;
+    }
 
     if (!this.ctx) {
       this.unlock();
@@ -105,9 +119,6 @@ export class AudioManager {
         break;
       case 'creak':
         this.#playCreak();
-        break;
-      case 'catWake':
-        this.#playCatMeow();
         break;
       case 'pickup':
         this.#playSequence([523.25, 659.25, 783.99], 0.065, 0.12, 'triangle');
@@ -165,6 +176,7 @@ export class AudioManager {
 
     this.barkElements = makeList(BARK_FILES, 0.8);
     this.pantElements = makeList(PANT_FILES, 0.2);
+    this.catElements = makeList(CAT_FILES, 0.82);
   }
 
   async #loadAudioList(files) {
@@ -197,6 +209,35 @@ export class AudioManager {
       this.pantBuffers = await this.#loadAudioList(PANT_FILES);
     } catch {
       // HTMLAudioElement fallback kullanılacak.
+    }
+  }
+
+  async #loadCatBuffers() {
+    if (!this.ctx) return;
+    this.catLoading = true;
+    try {
+      this.catBuffers = await this.#loadAudioList(CAT_FILES);
+    } catch {
+      // HTMLAudioElement fallback kullanılacak.
+    }
+  }
+
+  #playRealCatWake() {
+    if (this.ctx && this.catBuffers[0]) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.catBuffers[0];
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.82;
+      src.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start();
+      return;
+    }
+
+    const el = this.catElements[0];
+    if (el) {
+      el.currentTime = 0;
+      el.play().catch(() => {});
     }
   }
 

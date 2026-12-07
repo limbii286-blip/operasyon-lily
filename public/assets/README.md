@@ -28,3 +28,4 @@ Oyun varsayılan olarak tüm karakter, obje ve oda arka planlarını HTML5 Canva
 ## `audio/`
 - `lily_bark_1.wav` ve `lily_bark_2.wav` — Gerçek küçük köpek yavrusu havlama sesleri (Mixkit Sound Effects Free License, SFX #741 *"Happy puppy barks"* — telifsiz / ticari ve kişisel kullanıma uygun).
 - `lily_pant_1.wav` ve `lily_pant_2.wav` — Hafif köpek nefes alma (panting) sesleri (Mixkit Sound Effects Free License, SFX #58 *"Medium size dog walking pant"*).
+- `eko_angry.wav` — Eko'nun kızgın kedi uyanma sesi (Mixkit Sound Effects Free License, SFX #94 *"Angry cartoon kitty meow"*).

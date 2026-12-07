@@ -225,7 +225,7 @@ export class UIManager {
     } else {
       this.modalEl.innerHTML = `
         <div class="modal-card">
-          <h2 class="modal-title is-danger">Yakalandın!</h2>
+          <h2 class="modal-title is-danger">${result.title || 'Yakalandın!'}</h2>
           <p class="modal-sub">${result.reason || 'Sude seni gördü!'}</p>
           <div class="modal-actions">
             <button type="button" class="cozy-btn cozy-btn-secondary" data-modal-levels>Bölümler</button>

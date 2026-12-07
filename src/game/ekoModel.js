@@ -101,16 +101,22 @@ function drawEkoSleep(ctx, breath, elapsed) {
   ctx.fillStyle = EKO_COLORS.outline;
   ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
   ctx.fillText('z..', 14, -24 - ((elapsed * 10) % 10));
-
-  ctx.fillStyle = 'rgba(74, 53, 37, 0.74)';
-  ctx.font = 'bold 10px Nunito, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Eko', 0, 12);
 }
 
 function drawEkoAwake(ctx, cat) {
-  const jumpY = -Math.abs(Math.sin(cat.wakeAnim * Math.PI)) * 12;
+  const isPouncing = cat.attackState === 'pouncing';
+  const facingDir = cat.facing === 1 ? -1 : 1; // Eko sola doğru çizildiği için sağa atlarken yatay çevrilir
+  const jumpY = isPouncing
+    ? 0
+    : -Math.abs(Math.sin((cat.wakeAnim || 0) * Math.PI)) * 12;
+
+  ctx.save();
   ctx.translate(0, jumpY);
+  ctx.scale(facingDir, 1);
+  if (isPouncing) {
+    ctx.rotate(-0.22);
+    ctx.scale(1.12, 0.94);
+  }
 
   drawRingedTail(ctx, 16, -18, -0.75);
 
@@ -118,8 +124,13 @@ function drawEkoAwake(ctx, cat) {
   ctx.strokeStyle = EKO_COLORS.outline;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(-13, -15, 7, 15, 3);
-  ctx.roundRect(7, -15, 7, 15, 3);
+  if (isPouncing) {
+    ctx.roundRect(-20, -18, 12, 7, 3);
+    ctx.roundRect(7, -15, 7, 13, 3);
+  } else {
+    ctx.roundRect(-13, -15, 7, 15, 3);
+    ctx.roundRect(7, -15, 7, 15, 3);
+  }
   ctx.fill();
   ctx.stroke();
 
@@ -155,17 +166,25 @@ function drawEkoAwake(ctx, cat) {
 
   drawEkoHead(ctx, -11, -28, true);
 
+  // "MİYAV!" balonu her zaman okunaklı yönde
+  ctx.save();
+  ctx.translate(16, -48);
+  ctx.scale(facingDir, 1);
   ctx.fillStyle = '#fff9ee';
   ctx.strokeStyle = EKO_COLORS.outline;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(-4, -58, 50, 19, 7);
+  ctx.roundRect(-25, -10, 50, 19, 7);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = COLORS.danger;
   ctx.font = 'bold 10px Nunito, system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('MİYAV!', 21, -46);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MİYAV!', 0, 0);
+  ctx.restore();
+
+  ctx.restore();
 }
 
 function drawEkoHead(ctx, hx, hy, awake) {
