@@ -215,6 +215,8 @@ export class CreakyFloor extends BaseEntity {
 export class GrumpyCat extends BaseEntity {
   constructor(x, y, w = 56, h = 36, props = {}) {
     super('grumpy_cat', x, y, w, h, {
+      homeX: x,
+      homeY: y,
       awake: false,
       attackState: 'sleep', // sleep | startled | pouncing | landed
       startleTimer: 0,
@@ -229,6 +231,19 @@ export class GrumpyCat extends BaseEntity {
       sleepPhase: 0,
       ...props,
     });
+  }
+
+  resetToSleep() {
+    this.x = this.homeX;
+    this.y = this.homeY;
+    this.awake = false;
+    this.attackState = 'sleep';
+    this.startleTimer = 0;
+    this.pounceProgress = 0;
+    this.justHitLily = false;
+    this.postHitTimer = 0;
+    this.attackFinished = false;
+    this.wakeAnim = 0;
   }
 
   wakeUp(targetX = this.x) {
@@ -276,9 +291,13 @@ export class GrumpyCat extends BaseEntity {
       this.facing = targetX < this.pounceStartX ? -1 : 1;
 
       if (this.pounceProgress >= 1) {
-        this.attackState = 'landed';
-        this.justHitLily = true;
-        this.postHitTimer = 0.65;
+        if (context.lilyInBed) {
+          this.resetToSleep();
+        } else {
+          this.attackState = 'landed';
+          this.justHitLily = true;
+          this.postHitTimer = 0.65;
+        }
       }
       return;
     }

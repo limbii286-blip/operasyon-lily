@@ -93,6 +93,9 @@ export class Game {
     this.escapeTimer = 0;
     this.sudeX = WORLD_WIDTH + 40;
     this.ekoAttacking = false;
+    this.ekoHitFreeze = false;
+    this.barkCount = 0;
+    this.sudeInvestigating = false;
     this.pendingLoseReason = '';
 
     this.elapsed = 0;
@@ -208,6 +211,9 @@ export class Game {
     this.escapeTimer = def.escapeTime;
     this.sudeX = WORLD_WIDTH + 40;
     this.ekoAttacking = false;
+    this.ekoHitFreeze = false;
+    this.barkCount = 0;
+    this.sudeInvestigating = false;
     this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
@@ -248,6 +254,7 @@ export class Game {
       escapeTimer: this.escapeTimer,
       escapeDuration: this.level.escapeTime,
       sudeX: this.sudeX,
+      sudeInvestigating: this.sudeInvestigating,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -299,23 +306,15 @@ export class Game {
       return;
     }
 
-    if (this.ekoAttacking) {
+    if (this.ekoHitFreeze) {
       this.lily.animTime += dt;
       this.lily.blinkTimer += dt;
       for (const entity of this.entities) {
         if (!(entity instanceof GrumpyCat)) continue;
-        entity.update(dt, { lily: this.lily });
-        if (entity.justHitLily) {
-          this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 10);
-          this.#spawnSparkles(
-            this.lily.x + this.lily.w / 2,
-            this.lily.y + this.lily.h / 2,
-            10,
-            '#d9534f',
-          );
-        }
+        entity.update(dt, { lily: this.lily, lilyInBed: false });
         if (entity.attackFinished) {
           this.ekoAttacking = false;
+          this.ekoHitFreeze = false;
           this.#loseLevel(this.pendingLoseReason, 'Yandın!');
           return;
         }
@@ -455,18 +454,36 @@ export class Game {
     if (this.lily.justBarked) {
       this.audio.play('bark');
       this.#handleBark();
-      if (this.ekoAttacking) {
-        return;
-      }
     }
 
-    // Varlık güncellemeleri
+    const inBed =
+      Boolean(this.bed) &&
+      this.lily.onGround &&
+      rectsOverlap(this.lily, this.bed);
+
+    // Varlık güncellemeleri (Eko uyanmışsa Lily serbestçe kaçmaya devam eder!)
     for (const entity of this.entities) {
       if (entity instanceof MovingPlatform || entity instanceof Gate) continue;
-      entity.update(dt, { poufs: [...pushables, ...activeGates] });
+      entity.update(dt, {
+        poufs: [...pushables, ...activeGates],
+        lily: this.lily,
+        lilyInBed: inBed,
+      });
       if (entity instanceof FallingPillow && entity.justLanded) {
         this.audio.play('pillowDrop');
         this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);
+      }
+      if (entity instanceof GrumpyCat && entity.justHitLily) {
+        this.ekoHitFreeze = true;
+        this.lily.vx = 0;
+        this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 10);
+        this.#spawnSparkles(
+          this.lily.x + this.lily.w / 2,
+          this.lily.y + this.lily.h / 2,
+          10,
+          '#d9534f',
+        );
+        return;
       }
     }
     this.target?.update(dt);
@@ -487,7 +504,6 @@ export class Game {
           this.#triggerEkoAttack(
             "Gıcırdayan parke Eko'yu uyandırdı ve üstüne atladı!",
           );
-          return;
         }
       }
     }
@@ -537,6 +553,40 @@ export class Game {
       );
     }
 
+    // 3 kereden fazla havlandıysa Sude 'Lily, noldu?' diye odaya gelir!
+    if (this.state === GAME_STATES.PLAYING && this.sudeInvestigating) {
+      const walkSpeed =
+        (WORLD_WIDTH + 34 - (this.bed.x + this.bed.w + 48)) /
+        this.level.escapeTime;
+      this.sudeX -= walkSpeed * dt;
+      const lilyCenterX = this.lily.x + this.lily.w / 2;
+      const sudeCaughtLily =
+        !inBed &&
+        Math.abs(lilyCenterX - this.sudeX) < 34 &&
+        this.lily.y + this.lily.h > 466 - 132;
+
+      if (sudeCaughtLily) {
+        this.#loseLevel(
+          "Çok havladığın için Sude 'Lily, noldu?' diye geldi ve seni yakaladı!",
+          'Yandın!',
+        );
+        return;
+      }
+      if (this.sudeX <= this.bed.x + this.bed.w + 48) {
+        if (inBed) {
+          this.sudeInvestigating = false;
+          this.sudeX = WORLD_WIDTH + 40;
+          this.barkCount = 0;
+        } else {
+          this.#loseLevel(
+            "Çok havladığın için Sude 'Lily, noldu?' diye odaya girdi ve seni yakaladı!",
+            'Yandın!',
+          );
+          return;
+        }
+      }
+    }
+
     // Kaçış geri sayımı, Sude'nin gerçek zamanlı yaklaşması ve yakalama kontrolü
     if (this.state === GAME_STATES.ESCAPE) {
       this.escapeTimer -= dt;
@@ -556,8 +606,6 @@ export class Game {
         }
       }
 
-      const inBed =
-        this.bed && this.lily.onGround && rectsOverlap(this.lily, this.bed);
       const lilyCenterX = this.lily.x + this.lily.w / 2;
       const sudeCaughtLily =
         !inBed &&
@@ -619,6 +667,17 @@ export class Game {
     if (hasSleepingCat) {
       this.#triggerEkoAttack("Havlama sesin Eko'yu uyandırdı ve üstüne atladı!");
     }
+
+    // 3 kereden fazla havlarsan Sude duyup 'Lily, noldu?' diye gelir!
+    this.barkCount += 1;
+    if (
+      this.barkCount > 3 &&
+      this.state === GAME_STATES.PLAYING &&
+      !this.sudeInvestigating
+    ) {
+      this.sudeInvestigating = true;
+      this.sudeX = WORLD_WIDTH + 34;
+    }
   }
 
   #triggerEkoAttack(reason) {
@@ -633,8 +692,6 @@ export class Game {
     if (!wokeAny) return;
     this.ekoAttacking = true;
     this.pendingLoseReason = reason;
-    this.lily.vx = 0;
-    this.lily.animState = 'idle';
     this.audio.play('catWake');
   }
 
@@ -698,6 +755,7 @@ export class Game {
       levelTimer: this.levelTimer,
       parTime: this.level.parTime,
       escapeTimer: this.escapeTimer,
+      sudeInvestigating: this.sudeInvestigating,
       bonusCollected: Boolean(this.bonus?.collected),
     });
   }

@@ -1016,6 +1016,18 @@ export class Renderer {
         { x: 825, y: floorY, facing: -1, mood: 'wave', animTime: elapsed },
         { assets: this.assets, renderScale: 1.2 },
       );
+    } else if (state.state === GAME_STATES.PLAYING && state.sudeInvestigating) {
+      drawSude(
+        ctx,
+        {
+          x: state.sudeX ?? WORLD_WIDTH + 34,
+          y: floorY,
+          facing: -1,
+          mood: 'check',
+          animTime: elapsed,
+        },
+        { assets: this.assets, renderScale: 1.15 },
+      );
     } else if (state.state === GAME_STATES.ESCAPE) {
       const sudeX = state.sudeX ?? WORLD_WIDTH + 34;
       drawSude(

@@ -174,6 +174,11 @@ export class UIManager {
       this.missionEl.classList.add('is-danger');
       this.timerEl.textContent = `${Math.max(0, info.escapeTimer).toFixed(1)} sn`;
       this.timerEl.classList.add('is-danger');
+    } else if (info.sudeInvestigating) {
+      this.missionEl.textContent = "Sude 'Lily noldu?' diye geliyor!";
+      this.missionEl.classList.add('is-danger');
+      this.timerEl.textContent = `${info.levelTimer.toFixed(1)}s / ${info.parTime}s`;
+      this.timerEl.classList.remove('is-danger');
     } else {
       this.missionEl.textContent = `Hedef: ${info.targetLabel}`;
       this.missionEl.classList.remove('is-danger');
