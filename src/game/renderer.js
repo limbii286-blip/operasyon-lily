@@ -1879,6 +1879,7 @@ export class Renderer {
           facing,
           mood: 'caught',
           caughtHold: Boolean(state.sudeCaughtHold),
+          caughtElapsed: state.caughtElapsed || 0,
           lilyOutfit: state.lily.outfit,
           animTime: elapsed,
         },

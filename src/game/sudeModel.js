@@ -18,8 +18,15 @@ export function drawSude(ctx, sude, options = {}) {
 
   const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
   const idleSprite = assets?.get('sude_idle') ?? null;
-  const holdKey =
-    sude.lilyOutfit === 'natural'
+  const isCrouchStage =
+    mood === 'caught' &&
+    sude.caughtHold &&
+    sude.lilyOutfit !== 'natural' &&
+    (sude.caughtElapsed ?? 1) < 0.42 &&
+    Boolean(assets?.get('sude_caught_crouch'));
+  const holdKey = isCrouchStage
+    ? 'sude_caught_crouch'
+    : sude.lilyOutfit === 'natural'
       ? 'sude_caught_hold_natural'
       : 'sude_caught_hold';
   const holdSprite =
@@ -41,6 +48,7 @@ export function drawSude(ctx, sude, options = {}) {
       renderScale,
       idleSprite,
       isHoldPose: Boolean(holdSprite),
+      isCrouchPose: isCrouchStage,
     });
     return;
   }
@@ -73,7 +81,7 @@ function drawSudeSprite(
   ctx,
   sprite,
   sude,
-  { mood, facing, t, renderScale, idleSprite = null, isHoldPose = false },
+  { mood, facing, t, renderScale, idleSprite = null, isHoldPose = false, isCrouchPose = false },
 ) {
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const isCaught = mood === 'caught' || mood === 'peek';
@@ -95,7 +103,7 @@ function drawSudeSprite(
     drawContactShadow(ctx, sude.x, sude.y + 1, 28 * renderScale, 6.5 * renderScale, 0);
   }
 
-  const targetH = 128;
+  const targetH = isCrouchPose ? 98 : 128;
 
   if (isWalking) {
     // Adım (sude_walk) ve geçiş (sude_idle) kareleri arasında doğal geçiş
@@ -184,19 +192,20 @@ function drawSudeSprite(
     if (isHoldPose) {
       ctx.scale(-1, 1);
     }
-    const blushX = 8;
-    const flushGrad = ctx.createRadialGradient(blushX, -104, 2, blushX, -104, 20);
+    const blushX = isCrouchPose ? 10 : 8;
+    const blushY = isCrouchPose ? -76 : -104;
+    const flushGrad = ctx.createRadialGradient(blushX, blushY, 2, blushX, blushY, 20);
     flushGrad.addColorStop(0, 'rgba(232, 62, 58, 0.46)');
     flushGrad.addColorStop(1, 'rgba(232, 62, 58, 0)');
     ctx.fillStyle = flushGrad;
     ctx.beginPath();
-    ctx.arc(blushX, -104, 20, 0, Math.PI * 2);
+    ctx.arc(blushX, blushY, 20, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = 'rgba(225, 55, 52, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(blushX - 6, -101, 5.2, 3.0, -0.1, 0, Math.PI * 2);
-    ctx.ellipse(blushX + 6, -101, 4.6, 2.8, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(blushX - 6, blushY + 3, 5.2, 3.0, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(blushX + 6, blushY + 3, 4.6, 2.8, 0.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -204,18 +213,19 @@ function drawSudeSprite(
     if (facing === -1) {
       ctx.scale(-1, 1);
     }
+    const bangY = isCrouchPose ? -88 : -112;
     ctx.fillStyle = COLORS.danger;
     ctx.strokeStyle = '#fff9ee';
     ctx.lineWidth = 2.5;
     ctx.font = 'bold 16px Nunito, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeText('!', 22, -112);
-    ctx.fillText('!', 22, -112);
+    ctx.strokeText('!', 22, bangY);
+    ctx.fillText('!', 22, bangY);
     ctx.restore();
   }
 
   ctx.save();
-  ctx.translate(0, -14);
+  ctx.translate(0, isCrouchPose ? 16 : -14);
   drawSpeechBubble(ctx, mood, facing, t, sude.urgent);
   ctx.restore();
   ctx.restore();

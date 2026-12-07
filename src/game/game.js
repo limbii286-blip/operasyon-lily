@@ -270,6 +270,7 @@ export class Game {
       sudeInvestigating: this.sudeInvestigating,
       sudeArrivalReason: this.sudeArrivalReason,
       sudeCaughtHold: this.sudeCaughtHold,
+      caughtElapsed: this.sudeCaughtHold ? Math.max(0, 1.0 - this.caughtModalDelay) : 0,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
