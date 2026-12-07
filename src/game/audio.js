@@ -9,6 +9,10 @@ const BARK_FILES = [
   'lily_bark_1.wav',
   'lily_bark_2.wav',
 ];
+const PANT_FILES = [
+  'lily_pant_1.wav',
+  'lily_pant_2.wav',
+];
 
 export class AudioManager {
   constructor() {
@@ -21,6 +25,13 @@ export class AudioManager {
     this.barkElements = [];
     this.barkLoading = false;
     this.barkIndex = 0;
+
+    /** @type {Array<AudioBuffer>} */
+    this.pantBuffers = [];
+    /** @type {Array<HTMLAudioElement>} */
+    this.pantElements = [];
+    this.pantLoading = false;
+    this.pantIndex = 0;
 
     this.#preloadHtmlAudio();
   }
@@ -40,6 +51,9 @@ export class AudioManager {
     }
     if (this.ctx && !this.barkLoading && this.barkBuffers.length === 0) {
       this.#loadBarkBuffers();
+    }
+    if (this.ctx && !this.pantLoading && this.pantBuffers.length === 0) {
+      this.#loadPantBuffers();
     }
   }
 
@@ -61,6 +75,10 @@ export class AudioManager {
 
     if (soundName === 'bark') {
       this.#playRealBark();
+      return;
+    }
+    if (soundName === 'pant') {
+      this.#playRealPant();
       return;
     }
 
@@ -131,37 +149,77 @@ export class AudioManager {
 
   #preloadHtmlAudio() {
     if (typeof Audio === 'undefined') return;
-    this.barkElements = BARK_FILES.map((file) => {
-      const el = new Audio(`./assets/audio/${file}`);
-      el.preload = 'auto';
-      el.volume = 0.8;
-      el.onerror = () => {
-        if (!el.dataset.fallbackTried) {
-          el.dataset.fallbackTried = '1';
-          el.src = `./public/assets/audio/${file}`;
+    const makeList = (files, vol) =>
+      files.map((file) => {
+        const el = new Audio(`./assets/audio/${file}`);
+        el.preload = 'auto';
+        el.volume = vol;
+        el.onerror = () => {
+          if (!el.dataset.fallbackTried) {
+            el.dataset.fallbackTried = '1';
+            el.src = `./public/assets/audio/${file}`;
+          }
+        };
+        return el;
+      });
+
+    this.barkElements = makeList(BARK_FILES, 0.8);
+    this.pantElements = makeList(PANT_FILES, 0.2);
+  }
+
+  async #loadAudioList(files) {
+    return Promise.all(
+      files.map(async (file) => {
+        let res = await fetch(`./assets/audio/${file}`);
+        if (!res.ok) {
+          res = await fetch(`./public/assets/audio/${file}`);
         }
-      };
-      return el;
-    });
+        const arr = await res.arrayBuffer();
+        return this.ctx.decodeAudioData(arr);
+      }),
+    );
   }
 
   async #loadBarkBuffers() {
     if (!this.ctx) return;
     this.barkLoading = true;
     try {
-      const buffers = await Promise.all(
-        BARK_FILES.map(async (file) => {
-          let res = await fetch(`./assets/audio/${file}`);
-          if (!res.ok) {
-            res = await fetch(`./public/assets/audio/${file}`);
-          }
-          const arr = await res.arrayBuffer();
-          return this.ctx.decodeAudioData(arr);
-        }),
-      );
-      this.barkBuffers = buffers;
+      this.barkBuffers = await this.#loadAudioList(BARK_FILES);
     } catch {
       // HTMLAudioElement fallback kullanılacak.
+    }
+  }
+
+  async #loadPantBuffers() {
+    if (!this.ctx) return;
+    this.pantLoading = true;
+    try {
+      this.pantBuffers = await this.#loadAudioList(PANT_FILES);
+    } catch {
+      // HTMLAudioElement fallback kullanılacak.
+    }
+  }
+
+  #playRealPant() {
+    const idx = this.pantIndex % PANT_FILES.length;
+    this.pantIndex += 1;
+
+    if (this.ctx && this.pantBuffers[idx]) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.pantBuffers[idx];
+      src.playbackRate.value = 1.24 + Math.random() * 0.08;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.22;
+      src.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start();
+      return;
+    }
+
+    const el = this.pantElements[idx];
+    if (el) {
+      el.currentTime = 0;
+      el.play().catch(() => {});
     }
   }
 

@@ -87,6 +87,7 @@ export class Game {
     this.barkWaves = [];
     this.runDustTimer = 0;
     this.pushSoundTimer = 0;
+    this.pantSoundTimer = 0;
     this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = 0;
@@ -199,6 +200,7 @@ export class Game {
     this.barkWaves = [];
     this.runDustTimer = 0;
     this.pushSoundTimer = 0;
+    this.pantSoundTimer = 0.15;
     this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = def.escapeTime;
@@ -404,6 +406,16 @@ export class Game {
           2,
         );
       }
+    }
+
+    if (this.lily.onGround && Math.abs(this.lily.vx) > 85 && this.lily.barkTimer <= 0 && !this.lily.isPushing) {
+      this.pantSoundTimer -= dt;
+      if (this.pantSoundTimer <= 0) {
+        this.pantSoundTimer = 0.42 + Math.random() * 0.08;
+        this.audio.play('pant');
+      }
+    } else {
+      this.pantSoundTimer = Math.max(this.pantSoundTimer, 0.22);
     }
 
     if (this.lily.isPushing && Math.abs(this.lily.vx) > 25) {
