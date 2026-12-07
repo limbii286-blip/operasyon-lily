@@ -186,12 +186,12 @@ export class UIManager {
     if (!this.missionEl || !this.timerEl || !this.bonusEl) return;
 
     if (info.state === GAME_STATES.ESCAPE) {
-      this.missionEl.textContent = 'Sude geliyor! Operasyonu tamamla!';
+      this.missionEl.textContent = 'Sude geliyor! Yatağa dön!';
       this.missionEl.classList.add('is-danger');
       this.timerEl.textContent = `${Math.max(0, info.escapeTimer).toFixed(1)} sn`;
       this.timerEl.classList.add('is-danger');
     } else {
-      this.missionEl.textContent = `${info.levelTitle}: ${info.targetLabel}'nı kap!`;
+      this.missionEl.textContent = `Hedef: ${info.targetLabel}`;
       this.missionEl.classList.remove('is-danger');
       this.timerEl.textContent = `${info.levelTimer.toFixed(1)}s / ${info.parTime}s`;
       this.timerEl.classList.remove('is-danger');
@@ -277,7 +277,7 @@ export class UIManager {
 
     this.uiLayer.innerHTML = `
       <div class="hud-top-bar" data-hud-bar>
-        <div class="hud-left-group">
+        <div class="hud-left-controls">
           <button
             type="button"
             class="hud-icon-btn"
@@ -286,8 +286,8 @@ export class UIManager {
             title="Menü"
           >☰</button>
           <div class="hud-level-tabs">${levelTabs}</div>
-          <div class="hud-pill hud-mission" data-hud-mission>Operasyon Başlıyor...</div>
         </div>
+        <div class="hud-pill hud-mission" data-hud-mission>Operasyon Başlıyor...</div>
         <div class="hud-right-group">
           <div class="hud-pill hud-bonus" data-hud-bonus title="Gizli Ganimet">🧦</div>
           <div class="hud-pill hud-timer" data-hud-timer>0.0s</div>

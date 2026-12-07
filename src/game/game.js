@@ -99,6 +99,7 @@ export class Game {
 
   async start() {
     window.addEventListener('resize', this.#onResize);
+    window.addEventListener('orientationchange', this.#onOrientationChange);
     this.input.attach();
     this.ui.init(LEVELS.length, this.audio.muted);
     this.loadLevel(0, false);
@@ -114,6 +115,7 @@ export class Game {
       cancelAnimationFrame(this.rafId);
     }
     window.removeEventListener('resize', this.#onResize);
+    window.removeEventListener('orientationchange', this.#onOrientationChange);
     this.input.detach();
   }
 
@@ -213,6 +215,11 @@ export class Game {
 
   #onResize = () => {
     this.renderer.resize();
+  };
+
+  #onOrientationChange = () => {
+    this.renderer.resize();
+    setTimeout(() => this.renderer.resize(), 150);
   };
 
   /**
