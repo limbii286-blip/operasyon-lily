@@ -92,9 +92,6 @@ export class Game {
     this.accumulator = 0;
     this.lastTime = 0;
     this.rafId = null;
-
-    this.#onResize = this.#onResize.bind(this);
-    this.#loop = this.#loop.bind(this);
   }
 
   async start() {
@@ -208,14 +205,14 @@ export class Game {
     this.#syncHud();
   }
 
-  #onResize() {
+  #onResize = () => {
     this.renderer.resize();
-  }
+  };
 
   /**
    * @param {number} now
    */
-  #loop(now) {
+  #loop = (now) => {
     const frameDt = Math.min((now - this.lastTime) / 1000, 0.1);
     this.lastTime = now;
     this.accumulator += frameDt;
@@ -243,7 +240,7 @@ export class Game {
     });
 
     this.rafId = requestAnimationFrame(this.#loop);
-  }
+  };
 
   /**
    * @param {number} dt

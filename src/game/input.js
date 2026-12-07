@@ -25,10 +25,6 @@ export class InputManager {
     this.activePointers = new Map();
     /** @type {Array<() => void>} */
     this.touchCleanups = [];
-
-    this.#onKeyDown = this.#onKeyDown.bind(this);
-    this.#onKeyUp = this.#onKeyUp.bind(this);
-    this.#onBlur = this.#onBlur.bind(this);
   }
 
   attach() {
@@ -122,7 +118,7 @@ export class InputManager {
   /**
    * @param {KeyboardEvent} e
    */
-  #onKeyDown(e) {
+  #onKeyDown = (e) => {
     const action = this.#mapKeyCode(e.code);
     if (!action) return;
 
@@ -157,7 +153,7 @@ export class InputManager {
   /**
    * @param {KeyboardEvent} e
    */
-  #onKeyUp(e) {
+  #onKeyUp = (e) => {
     const action = this.#mapKeyCode(e.code);
     if (!action) return;
     if (this.keyboardActions.delete(action)) {
@@ -165,7 +161,7 @@ export class InputManager {
     }
   }
 
-  #onBlur() {
+  #onBlur = () => {
     this.keyboardActions.clear();
     for (const entry of this.activePointers.values()) {
       entry.element.classList.remove('is-pressed');
