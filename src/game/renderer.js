@@ -1873,11 +1873,18 @@ export class Renderer {
           : 1;
       drawSude(
         ctx,
-        { x: sudeX, y: floorY, facing, mood: 'caught', animTime: elapsed },
+        {
+          x: sudeX,
+          y: floorY,
+          facing,
+          mood: 'caught',
+          caughtHold: Boolean(state.sudeCaughtHold),
+          animTime: elapsed,
+        },
         { assets: this.assets, renderScale: 1.15 },
       );
 
-      if (state.sudeCaughtHold) {
+      if (state.sudeCaughtHold && !this.assets.get('sude_caught_hold')) {
         const heldX = sudeX + facing * 26;
         const heldY = floorY - 72;
         const hasSock = Boolean(

@@ -18,15 +18,26 @@ export function drawSude(ctx, sude, options = {}) {
 
   const isWalkingMood = mood === 'walk' || mood === 'check' || mood === 'home';
   const idleSprite = assets?.get('sude_idle') ?? null;
+  const holdSprite =
+    mood === 'caught' && sude.caughtHold
+      ? (assets?.get('sude_caught_hold') ?? null)
+      : null;
   const spriteKey =
     mood === 'caught' || mood === 'peek'
       ? 'sude_caught'
       : isWalkingMood
         ? 'sude_walk'
         : 'sude_idle';
-  const sprite = assets?.get(spriteKey) ?? idleSprite;
+  const sprite = holdSprite ?? assets?.get(spriteKey) ?? idleSprite;
   if (sprite) {
-    drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleSprite });
+    drawSudeSprite(ctx, sprite, sude, {
+      mood,
+      facing,
+      t,
+      renderScale,
+      idleSprite,
+      isHoldPose: Boolean(holdSprite),
+    });
     return;
   }
 
@@ -54,7 +65,12 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.restore();
 }
 
-function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleSprite = null }) {
+function drawSudeSprite(
+  ctx,
+  sprite,
+  sude,
+  { mood, facing, t, renderScale, idleSprite = null, isHoldPose = false },
+) {
   const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const isCaught = mood === 'caught' || mood === 'peek';
 
@@ -145,13 +161,15 @@ function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleS
 
   const aspect = sprite.naturalWidth && sprite.naturalHeight ? sprite.naturalWidth / sprite.naturalHeight : 0.45;
   const targetW = targetH * aspect;
+  // sude_caught_hold.png sola baktığı için nativeFacing = -1, diğerleri sağa (+1)
+  const nativeFacing = isHoldPose ? -1 : 1;
 
   ctx.save();
   ctx.translate(sude.x, sude.y);
   ctx.scale(facing * renderScale, renderScale);
 
   ctx.save();
-  ctx.scale(1, sy);
+  ctx.scale(nativeFacing, sy);
   ctx.rotate(tilt);
   ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
   ctx.restore();
@@ -159,18 +177,22 @@ function drawSudeSprite(ctx, sprite, sude, { mood, facing, t, renderScale, idleS
   if (mood === 'caught') {
     // Sude'nin yüzü kızarır (sıcak kırmızı yanak & yüz kızarması)
     ctx.save();
-    const flushGrad = ctx.createRadialGradient(8, -104, 2, 8, -104, 20);
+    if (isHoldPose) {
+      ctx.scale(-1, 1);
+    }
+    const blushX = 8;
+    const flushGrad = ctx.createRadialGradient(blushX, -104, 2, blushX, -104, 20);
     flushGrad.addColorStop(0, 'rgba(232, 62, 58, 0.46)');
     flushGrad.addColorStop(1, 'rgba(232, 62, 58, 0)');
     ctx.fillStyle = flushGrad;
     ctx.beginPath();
-    ctx.arc(8, -104, 20, 0, Math.PI * 2);
+    ctx.arc(blushX, -104, 20, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = 'rgba(225, 55, 52, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(2, -101, 5.2, 3.0, -0.1, 0, Math.PI * 2);
-    ctx.ellipse(14, -101, 4.6, 2.8, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(blushX - 6, -101, 5.2, 3.0, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(blushX + 6, -101, 4.6, 2.8, 0.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 

@@ -16,6 +16,7 @@ export const SPRITE_MANIFEST = {
   sude_idle: 'assets/sprites/sude_idle.png',
   sude_walk: 'assets/sprites/sude_walk.png',
   sude_caught: 'assets/sprites/sude_caught.png',
+  sude_caught_hold: 'assets/sprites/sude_caught_hold.png',
   pouf: 'assets/sprites/pouf.png',
   robot_vacuum: 'assets/sprites/robot_vacuum.png',
   bouncy_couch: 'assets/sprites/bouncy_couch.png',
