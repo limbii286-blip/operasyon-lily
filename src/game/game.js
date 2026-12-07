@@ -412,6 +412,21 @@ export class Game {
       pushBlockers,
     );
 
+    // Yatağının içindeyken duruyorsa kıvrılıp yatar; hareket/zıplama/havlama gelince hemen kalkar
+    if (
+      this.bed &&
+      this.lily.onGround &&
+      Math.abs(this.lily.vx) < 8 &&
+      !this.input.state.left &&
+      !this.input.state.right &&
+      !this.input.state.jump &&
+      this.lily.barkTimer <= 0 &&
+      !this.lily.isPushing &&
+      rectsOverlap(this.lily, this.bed)
+    ) {
+      this.lily.animState = 'sleep';
+    }
+
     // Kırılgan raf üstüne basıldığında titreşip düşme tetiklemesi
     if (this.lily.onGround) {
       for (const shelf of activeCrumbles) {

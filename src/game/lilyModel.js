@@ -7,7 +7,7 @@ import { COLORS, LILY_COLORS } from './constants.js';
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('./player.js').Lily} lily
- * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean, isEscaping?: boolean }} [options]
+ * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean, isEscaping?: boolean, hasSock?: boolean }} [options]
  */
 export function drawLily(ctx, lily, options = {}) {
   const {
@@ -16,6 +16,7 @@ export function drawLily(ctx, lily, options = {}) {
     showShadow = true,
     showBarkBubble = true,
     isEscaping = false,
+    hasSock = false,
   } = options;
 
   const state = lily.animState || 'idle';
@@ -53,7 +54,7 @@ export function drawLily(ctx, lily, options = {}) {
       renderScale,
       showShadow,
       showBarkBubble,
-      isEscaping,
+      hasCarry: Boolean(hasSock || isEscaping),
       vx: lily.vx || 0,
       vy: lily.vy || 0,
       idleSprite,
@@ -126,7 +127,7 @@ function drawLilySprite(
     renderScale,
     showShadow,
     showBarkBubble,
-    isEscaping = false,
+    hasCarry = false,
     vx = 0,
     vy = 0,
     idleSprite = null,
@@ -156,19 +157,17 @@ function drawLilySprite(
   if (isSleep) {
     stretchY = 1 + Math.sin(t * 2.1) * 0.03;
   } else if (state === 'run') {
-    if (isEscaping) {
+    const speedRatio = Math.min(1.25, Math.max(0.75, Math.abs(vx) / 230));
+    const cycle = t * (hasCarry ? 18 : 15) * speedRatio;
+    const wave = Math.sin(cycle);
+    if (hasCarry) {
       activeSprite = carrySprite || runSprite || sprite;
-      const cycle = t * 18;
-      const wave = Math.sin(cycle);
       bounceY = -Math.abs(wave) * 6.5;
       tilt = wave * 0.11 + 0.05;
       stretchX = 1 + wave * 0.08;
       stretchY = 1 - wave * 0.07;
       skewX = Math.cos(cycle) * 0.09;
     } else {
-      const speedRatio = Math.min(1.25, Math.max(0.75, Math.abs(vx) / 230));
-      const cycle = t * 15 * speedRatio;
-      const wave = Math.sin(cycle);
       activeSprite = wave > -0.25 ? (runSprite || sprite) : (idleSprite || runSprite || sprite);
       bounceY = wave > 0 ? -wave * 6.2 : Math.abs(wave) * 0.8;
       tilt = Math.cos(cycle) * 0.095 + 0.04;
@@ -178,20 +177,24 @@ function drawLilySprite(
     }
   } else if (state === 'push') {
     const pushStep = Math.sin(t * 14);
-    activeSprite = pushStep > 0 ? (runSprite || sprite) : (idleSprite || sprite);
+    activeSprite = hasCarry
+      ? (carrySprite || runSprite || sprite)
+      : pushStep > 0
+        ? (runSprite || sprite)
+        : (idleSprite || sprite);
     tilt = 0.17;
     stretchX = 1 + pushStep * 0.05;
     stretchY = 1 - pushStep * 0.04;
   } else if (state === 'jump' || state === 'fall') {
-    activeSprite = isEscaping ? (carrySprite || runSprite || sprite) : (runSprite || idleSprite || sprite);
+    activeSprite = hasCarry ? (carrySprite || runSprite || sprite) : (runSprite || idleSprite || sprite);
     tilt = Math.max(-0.22, Math.min(0.2, (vy / 520) * 0.22));
     stretchY = 1 + Math.min(0.1, Math.abs(vy) / 4800);
     stretchX = 1 / stretchY;
   } else if (state === 'bark') {
-    activeSprite = idleSprite || sprite;
+    activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     tilt = -0.12;
   } else {
-    activeSprite = idleSprite || sprite;
+    activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     const breath = Math.sin(t * 3.2);
     stretchY = 1 + breath * 0.024;
     stretchX = 1 - breath * 0.012;

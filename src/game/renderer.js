@@ -111,11 +111,17 @@ export class Renderer {
         5.2,
         shadowY - (state.lily.y + state.lily.h),
       );
+      const hasSock = Boolean(
+        (state.bonus?.collected && state.bonus?.kind === 'sock') ||
+          (state.target?.collected && state.target?.kind === 'sock') ||
+          state.state === GAME_STATES.ESCAPE,
+      );
       drawLily(ctx, state.lily, {
         assets: this.assets,
         renderScale: 1.15,
         showShadow: false,
         isEscaping: state.state === GAME_STATES.ESCAPE,
+        hasSock,
       });
     }
 
