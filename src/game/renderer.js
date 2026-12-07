@@ -1187,7 +1187,7 @@ export class Renderer {
           x: state.sudeX ?? WORLD_WIDTH + 34,
           y: floorY,
           facing: -1,
-          mood: 'check',
+          mood: state.sudeArrivalReason === 'time' ? 'home' : 'check',
           animTime: elapsed,
         },
         { assets: this.assets, renderScale: 1.15 },

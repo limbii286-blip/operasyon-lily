@@ -175,15 +175,19 @@ export class UIManager {
       this.timerEl.textContent = `${Math.max(0, info.escapeTimer).toFixed(1)} sn`;
       this.timerEl.classList.add('is-danger');
     } else if (info.sudeInvestigating) {
-      this.missionEl.textContent = "Sude 'Lily noldu?' diye geliyor!";
+      this.missionEl.textContent =
+        info.sudeArrivalReason === 'time'
+          ? 'Sude eve geldi! Yakalanma!'
+          : "Sude 'Lily noldu?' diye geliyor!";
       this.missionEl.classList.add('is-danger');
-      this.timerEl.textContent = `${info.levelTimer.toFixed(1)}s / ${info.parTime}s`;
-      this.timerEl.classList.remove('is-danger');
+      this.timerEl.textContent = `⏳ ${Math.ceil(Math.max(0, info.remainingTime ?? 0))}s`;
+      this.timerEl.classList.add('is-danger');
     } else {
+      const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
       this.missionEl.textContent = `Hedef: ${info.targetLabel}`;
       this.missionEl.classList.remove('is-danger');
-      this.timerEl.textContent = `${info.levelTimer.toFixed(1)}s / ${info.parTime}s`;
-      this.timerEl.classList.remove('is-danger');
+      this.timerEl.textContent = `⏳ ${rem}s`;
+      this.timerEl.classList.toggle('is-danger', rem <= 10);
     }
 
     this.bonusEl.classList.toggle('is-collected', info.bonusCollected);

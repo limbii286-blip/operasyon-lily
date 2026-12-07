@@ -34,7 +34,7 @@ export function drawSude(ctx, sude, options = {}) {
   ctx.fill();
   ctx.restore();
 
-  const isWalking = mood === 'walk' || mood === 'check';
+  const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const breath = isWalking
     ? Math.abs(Math.sin(t * 7.5)) * -2.8
     : Math.sin(t * 2.4) * 1.1;
@@ -101,7 +101,7 @@ function drawLegsAndSlippers(ctx, mood, t) {
   ctx.strokeStyle = SUDE_COLORS.outline;
   ctx.lineWidth = 2.1;
 
-  const isWalking = mood === 'walk' || mood === 'check';
+  const isWalking = mood === 'walk' || mood === 'check' || mood === 'home';
   const stride = isWalking ? Math.sin(t * 7.5) * 0.34 : 0;
 
   for (const [hx, angle] of [[-5.5, -stride], [5.5, stride]]) {
@@ -200,7 +200,7 @@ function drawBackArm(ctx, mood, t) {
     ctx.fill();
     ctx.stroke();
   } else {
-    const walkSwing = mood === 'walk' || mood === 'check' ? Math.sin(t * 7.5) * 0.42 : 0;
+    const walkSwing = mood === 'walk' || mood === 'check' || mood === 'home' ? Math.sin(t * 7.5) * 0.42 : 0;
     ctx.translate(10, -74);
     ctx.rotate(1.15 + walkSwing);
     drawStripedSleeve(ctx, 0, 0, 21);
@@ -237,7 +237,7 @@ function drawFrontArm(ctx, mood, t) {
     ctx.stroke();
   } else {
     const gentleSwing =
-      mood === 'walk' || mood === 'check'
+      mood === 'walk' || mood === 'check' || mood === 'home'
         ? -Math.sin(t * 7.5) * 0.42
         : mood === 'happy'
           ? Math.sin(t * 3) * 0.08
@@ -461,6 +461,7 @@ function drawSpeechBubble(ctx, mood, facing, t, urgent = false) {
   else if (mood === 'peek') text = 'Lily?';
   else if (mood === 'walk') text = urgent ? 'Lily!!' : 'Lily? Orada mısın?';
   else if (mood === 'check') text = 'Lily, noldu?';
+  else if (mood === 'home') text = 'Ben geldim Lily!';
   else if (mood === 'happy') text = 'Aferin uslu kız! ♥';
   else if (mood === 'caught') text = 'LİLY! Yine mi?!';
   if (!text) return;

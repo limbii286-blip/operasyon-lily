@@ -92,12 +92,14 @@ export class Game {
     this.pantSoundTimer = 0;
     this.lastTickSec = null;
     this.levelTimer = 0;
+    this.maxLevelTime = Math.round(this.level.parTime * 1.6);
     this.escapeTimer = 0;
     this.sudeX = WORLD_WIDTH + 40;
     this.ekoAttacking = false;
     this.ekoHitFreeze = false;
     this.barkCount = 0;
     this.sudeInvestigating = false;
+    this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
 
     this.elapsed = 0;
@@ -210,12 +212,14 @@ export class Game {
     this.pantSoundTimer = 0.15;
     this.lastTickSec = null;
     this.levelTimer = 0;
+    this.maxLevelTime = def.maxTime ?? Math.round(def.parTime * 1.6);
     this.escapeTimer = def.escapeTime;
     this.sudeX = WORLD_WIDTH + 40;
     this.ekoAttacking = false;
     this.ekoHitFreeze = false;
     this.barkCount = 0;
     this.sudeInvestigating = false;
+    this.sudeArrivalReason = null;
     this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
@@ -257,6 +261,7 @@ export class Game {
       escapeDuration: this.level.escapeTime,
       sudeX: this.sudeX,
       sudeInvestigating: this.sudeInvestigating,
+      sudeArrivalReason: this.sudeArrivalReason,
       lily: this.lily,
       platforms: this.platforms,
       entities: this.entities,
@@ -586,7 +591,18 @@ export class Game {
     ) {
       this.target.collected = true;
       this.state = GAME_STATES.ESCAPE;
-      this.escapeTimer = this.level.escapeTime;
+      if (this.sudeInvestigating) {
+        const startX = WORLD_WIDTH + 34;
+        const endX = this.bed.x + this.bed.w + 48;
+        const remRatio = Math.max(
+          0.15,
+          Math.min(1, (this.sudeX - endX) / (startX - endX)),
+        );
+        this.escapeTimer = this.level.escapeTime * remRatio;
+        this.sudeInvestigating = false;
+      } else {
+        this.escapeTimer = this.level.escapeTime;
+      }
       this.audio.play('pickup');
       this.#spawnSparkles(
         this.target.x + this.target.w / 2,
@@ -596,7 +612,18 @@ export class Game {
       );
     }
 
-    // 3 kereden fazla havlandıysa Sude 'Lily, noldu?' diye odaya gelir!
+    // Genel bölüm süresi biterse Sude eve gelir!
+    if (
+      this.state === GAME_STATES.PLAYING &&
+      this.levelTimer >= this.maxLevelTime &&
+      !this.sudeInvestigating
+    ) {
+      this.sudeInvestigating = true;
+      this.sudeArrivalReason = 'time';
+      this.sudeX = WORLD_WIDTH + 34;
+    }
+
+    // Sude (çok havlama veya süre bitimi nedeniyle) odaya yürüyorsa
     if (this.state === GAME_STATES.PLAYING && this.sudeInvestigating) {
       const walkSpeed =
         (WORLD_WIDTH + 34 - (this.bed.x + this.bed.w + 48)) /
@@ -608,21 +635,27 @@ export class Game {
         Math.abs(lilyCenterX - this.sudeX) < 34 &&
         this.lily.y + this.lily.h > 466 - 132;
 
+      const isTimeUp = this.sudeArrivalReason === 'time';
       if (sudeCaughtLily) {
         this.#loseLevel(
-          "Çok havladığın için Sude 'Lily, noldu?' diye geldi ve seni yakaladı!",
+          isTimeUp
+            ? 'Süre doldu! Sude eve geldi ve seni yakaladı!'
+            : "Çok havladığın için Sude 'Lily, noldu?' diye geldi ve seni yakaladı!",
           'Yandın!',
         );
         return;
       }
       if (this.sudeX <= this.bed.x + this.bed.w + 48) {
-        if (inBed) {
+        if (!isTimeUp && inBed) {
           this.sudeInvestigating = false;
+          this.sudeArrivalReason = null;
           this.sudeX = WORLD_WIDTH + 40;
           this.barkCount = 0;
         } else {
           this.#loseLevel(
-            "Çok havladığın için Sude 'Lily, noldu?' diye odaya girdi ve seni yakaladı!",
+            isTimeUp
+              ? 'Süre doldu! Sude eve geldi, operasyon yarım kaldı.'
+              : "Çok havladığın için Sude 'Lily, noldu?' diye odaya girdi ve seni yakaladı!",
             'Yandın!',
           );
           return;
@@ -719,6 +752,7 @@ export class Game {
       !this.sudeInvestigating
     ) {
       this.sudeInvestigating = true;
+      this.sudeArrivalReason = 'bark';
       this.sudeX = WORLD_WIDTH + 34;
     }
   }
@@ -796,9 +830,11 @@ export class Game {
       levelTitle: this.level.title,
       targetLabel: this.level.target.label,
       levelTimer: this.levelTimer,
+      remainingTime: Math.max(0, this.maxLevelTime - this.levelTimer),
       parTime: this.level.parTime,
       escapeTimer: this.escapeTimer,
       sudeInvestigating: this.sudeInvestigating,
+      sudeArrivalReason: this.sudeArrivalReason,
       bonusCollected: Boolean(this.bonus?.collected),
     });
   }
