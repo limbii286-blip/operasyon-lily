@@ -12,6 +12,7 @@ import {
   BonusLoot,
   BouncyCouch,
   CreakyFloor,
+  CrumbleShelf,
   FallingPillow,
   Gate,
   GrumpyCat,
@@ -20,6 +21,7 @@ import {
   PressurePad,
   RobotVacuum,
   TargetLoot,
+  TimedSwitch,
   createEntityFromDef,
 } from './entities.js';
 import { InputManager } from './input.js';
@@ -332,8 +334,19 @@ export class Game {
     const movingPlatforms = this.entities.filter(
       (e) => e instanceof MovingPlatform,
     );
+    const crumbleShelves = this.entities.filter(
+      (e) => e instanceof CrumbleShelf,
+    );
     const pads = this.entities.filter((e) => e instanceof PressurePad);
+    const timedSwitches = this.entities.filter(
+      (e) => e instanceof TimedSwitch,
+    );
     const gates = this.entities.filter((e) => e instanceof Gate);
+
+    // Kırılgan rafları güncelle
+    for (const shelf of crumbleShelves) {
+      shelf.update(dt);
+    }
 
     // Hareketli platformları güncelle ve Lily üstündeyse taşı
     for (const mp of movingPlatforms) {
@@ -352,29 +365,34 @@ export class Game {
       }
     }
 
-    // Basınç düğmelerini ve kapıları güncelle
+    // Basınç düğmelerini, zamanlı düğmeleri ve kapıları güncelle
     const padActors = [this.lily, ...pushables];
     for (const pad of pads) {
       if (pad.checkPressed(padActors)) {
         this.audio.play('switch');
-        this.#spawnSparkles(
-          pad.x + pad.w / 2,
-          pad.y,
-          6,
-          '#f4d37e',
-        );
+        this.#spawnSparkles(pad.x + pad.w / 2, pad.y, 6, '#f4d37e');
       }
     }
+    for (const sw of timedSwitches) {
+      sw.update(dt);
+      if (rectsOverlap(this.lily, sw) && sw.activate()) {
+        this.audio.play('switch');
+        this.#spawnSparkles(sw.x + sw.w / 2, sw.y, 7, '#f4d37e');
+      }
+    }
+    const allSwitches = [...pads, ...timedSwitches];
     for (const gate of gates) {
-      gate.update(dt, { pads });
+      gate.update(dt, { pads: allSwitches });
     }
 
     const activeGates = gates.filter((g) => g.openProgress < 0.85);
+    const activeCrumbles = crumbleShelves.filter((s) => s.state !== 'gone');
     const vacuums = this.entities.filter((e) => e instanceof RobotVacuum);
     const solidPlatforms = [
       ...this.platforms,
       ...couches,
       ...movingPlatforms,
+      ...activeCrumbles,
       ...activeGates,
     ];
     const pushBlockers = [...solidPlatforms, ...vacuums];
@@ -388,6 +406,19 @@ export class Game {
       pushables,
       pushBlockers,
     );
+
+    // Kırılgan raf üstüne basıldığında titreşip düşme tetiklemesi
+    if (this.lily.onGround) {
+      for (const shelf of activeCrumbles) {
+        const onShelf =
+          this.lily.x + this.lily.w > shelf.x + 4 &&
+          this.lily.x < shelf.x + shelf.w - 4 &&
+          Math.abs(this.lily.y + this.lily.h - shelf.y) <= 6;
+        if (onShelf && shelf.triggerStep()) {
+          this.audio.play('creak');
+        }
+      }
+    }
 
     // Yaylı koltuk minderi sıçrama kontrolü
     for (const couch of couches) {
@@ -463,12 +494,24 @@ export class Game {
 
     // Varlık güncellemeleri (Eko uyanmışsa Lily serbestçe kaçmaya devam eder!)
     for (const entity of this.entities) {
-      if (entity instanceof MovingPlatform || entity instanceof Gate) continue;
+      if (
+        entity instanceof MovingPlatform ||
+        entity instanceof Gate ||
+        entity instanceof CrumbleShelf ||
+        entity instanceof TimedSwitch
+      ) {
+        continue;
+      }
       entity.update(dt, {
         poufs: [...pushables, ...activeGates],
+        platforms: solidPlatforms,
         lily: this.lily,
         lilyInBed: inBed,
       });
+      if (entity instanceof Pouf && entity.justLanded) {
+        this.audio.play('pillowDrop');
+        this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);
+      }
       if (entity instanceof FallingPillow && entity.justLanded) {
         this.audio.play('pillowDrop');
         this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);

@@ -244,6 +244,67 @@ export class Renderer {
       this.#roundRect(ctx, 420, 142, 128, 12, 5);
       ctx.fill();
       ctx.stroke();
+    } else if (roomTheme === 'laundry') {
+      // Çamaşır odası ip ve asılı çoraplar
+      ctx.fillStyle = '#eef4f7';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(310, 75);
+      ctx.quadraticCurveTo(480, 108, 660, 75);
+      ctx.stroke();
+      for (const [sx, col] of [[390, COLORS.softBlue], [475, COLORS.terracottaLight], [560, COLORS.warmYellow]]) {
+        ctx.fillStyle = col;
+        this.#roundRect(ctx, sx, 94, 18, 28, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (roomTheme === 'pantry') {
+      // Kiler sıcak ahşap raflar & kavanozlar
+      ctx.fillStyle = '#f8eedf';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.fillStyle = COLORS.wood;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      this.#roundRect(ctx, 430, 118, 150, 12, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let jx = 448; jx <= 545; jx += 34) {
+        ctx.fillStyle = '#fff9ee';
+        this.#roundRect(ctx, jx, 86, 22, 32, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (roomTheme === 'attic') {
+      // Tavan arası üçgen çatı kirişi & loş sıcak ton
+      ctx.fillStyle = '#efe0cb';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.22)';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.moveTo(0, 140);
+      ctx.lineTo(WORLD_WIDTH / 2, 0);
+      ctx.lineTo(WORLD_WIDTH, 140);
+      ctx.stroke();
+    } else if (roomTheme === 'grand_hall') {
+      // Büyük final salonu: parti bayrakları ve sıcak ışık
+      ctx.fillStyle = '#fdf3e3';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT - 74);
+      const flagCols = [COLORS.terracotta, COLORS.softBlue, COLORS.warmYellow, COLORS.sage];
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 9; i++) {
+        const fx = 280 + i * 48;
+        ctx.fillStyle = flagCols[i % flagCols.length];
+        ctx.beginPath();
+        ctx.moveTo(fx, 44);
+        ctx.lineTo(fx + 28, 44);
+        ctx.lineTo(fx + 14, 72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     // Cozy pencere
@@ -811,6 +872,76 @@ export class Renderer {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+      return;
+    }
+
+    if (entity.type === 'timed_switch') {
+      ctx.save();
+      ctx.fillStyle = COLORS.woodDark;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      this.#roundRect(ctx, entity.x, entity.y + 5, entity.w, entity.h - 3, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const pressOff = entity.pressed ? 3 : 0;
+      ctx.fillStyle = entity.pressed ? COLORS.warmYellow : COLORS.sage;
+      this.#roundRect(
+        ctx,
+        entity.x + 4,
+        entity.y + pressOff,
+        entity.w - 8,
+        entity.h - 4,
+        4,
+      );
+      ctx.fill();
+      ctx.stroke();
+
+      // Kalan süre çubuğu
+      if (entity.pressed && entity.duration > 0) {
+        const ratio = Math.max(0, entity.timer / entity.duration);
+        ctx.fillStyle = COLORS.cream;
+        ctx.fillRect(entity.x, entity.y - 10, entity.w, 5);
+        ctx.fillStyle = ratio < 0.3 ? COLORS.danger : COLORS.warmYellow;
+        ctx.fillRect(entity.x, entity.y - 10, entity.w * ratio, 5);
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(entity.x, entity.y - 10, entity.w, 5);
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (entity.type === 'crumble_shelf') {
+      ctx.save();
+      if (entity.state === 'gone') {
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(74, 53, 37, 0.32)';
+        ctx.lineWidth = 2;
+        this.#roundRect(ctx, entity.x, entity.y, entity.w, entity.h, 6);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      const shakeX =
+        entity.state === 'shaking' ? Math.sin(elapsed * 65) * 3.5 : 0;
+      ctx.fillStyle = entity.state === 'shaking' ? '#d98a5f' : COLORS.wood;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.8;
+      this.#roundRect(ctx, entity.x + shakeX, entity.y, entity.w, entity.h, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // Çatlak çizgisi
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(entity.x + shakeX + entity.w * 0.42, entity.y + 2);
+      ctx.lineTo(entity.x + shakeX + entity.w * 0.48, entity.y + 9);
+      ctx.lineTo(entity.x + shakeX + entity.w * 0.44, entity.y + entity.h - 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -922,6 +1053,39 @@ export class Renderer {
       ctx.ellipse(cx + 4, cy + 1, 9, 6.5, -0.1, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (loot.kind === 'ball') {
+      // Tenis topu
+      ctx.fillStyle = '#c8e05a';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy, 8, -0.7, 0.7);
+      ctx.stroke();
+    } else if (loot.kind === 'cake') {
+      // Doğum günü pastası & yanan mum
+      ctx.fillStyle = COLORS.cream;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.5;
+      this.#roundRect(ctx, cx - 16, cy - 2, 32, 16, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f2a7b3';
+      this.#roundRect(ctx, cx - 17, cy - 6, 34, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLORS.softBlue;
+      ctx.fillRect(cx - 2, cy - 16, 4, 10);
+      ctx.strokeRect(cx - 2, cy - 16, 4, 10);
+      ctx.fillStyle = COLORS.warmYellow;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 19, 3.5, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       // Altın kemik ödülü (bone_treat)
       ctx.fillStyle = COLORS.warmYellow;

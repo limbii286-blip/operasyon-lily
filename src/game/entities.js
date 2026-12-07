@@ -19,7 +19,13 @@ export class BaseEntity {
 
 export class Pouf extends BaseEntity {
   constructor(x, y, w = 58, h = 50, props = {}) {
-    super('pouf', x, y, w, h, { solid: true, pushable: true, ...props });
+    super('pouf', x, y, w, h, {
+      solid: true,
+      pushable: true,
+      vy: 0,
+      justLanded: false,
+      ...props,
+    });
   }
 
   /**
@@ -51,6 +57,38 @@ export class Pouf extends BaseEntity {
     }
 
     return this.x - prevX;
+  }
+
+  /**
+   * Puf yüksek bir raftan itildiğinde yerçekimiyle aşağı düşer.
+   * @param {number} dt
+   * @param {{ platforms?: Array<object> }} [context]
+   */
+  update(dt, context = {}) {
+    this.justLanded = false;
+    const platforms = context.platforms || [];
+    if (platforms.length === 0) return;
+
+    const prevBottom = this.y + this.h;
+    const wasFalling = this.vy > 80;
+    this.vy = Math.min(PHYSICS.maxFallSpeed, this.vy + PHYSICS.gravity * dt);
+    this.y += this.vy * dt;
+
+    for (const p of platforms) {
+      if (p === this) continue;
+      if (!rectsOverlap(this, p)) continue;
+      if (p.oneWay) {
+        if (this.vy >= 0 && prevBottom <= p.y + 10) {
+          this.y = p.y - this.h;
+          this.vy = 0;
+          if (wasFalling) this.justLanded = true;
+        }
+      } else if (this.vy >= 0) {
+        this.y = p.y - this.h;
+        this.vy = 0;
+        if (wasFalling) this.justLanded = true;
+      }
+    }
   }
 }
 
@@ -387,6 +425,69 @@ export class MovingPlatform extends BaseEntity {
   }
 }
 
+export class TimedSwitch extends BaseEntity {
+  constructor(x, y, w = 44, h = 14, props = {}) {
+    super('timed_switch', x, y, w, h, {
+      linkId: props.linkId || 'timed-1',
+      duration: props.duration ?? 5.5,
+      timer: 0,
+      pressed: false,
+      ...props,
+    });
+  }
+
+  activate() {
+    const newlyActivated = this.timer <= 0;
+    this.timer = this.duration;
+    this.pressed = true;
+    return newlyActivated;
+  }
+
+  update(dt) {
+    if (this.timer > 0) {
+      this.timer = Math.max(0, this.timer - dt);
+      this.pressed = this.timer > 0;
+    } else {
+      this.pressed = false;
+    }
+  }
+}
+
+export class CrumbleShelf extends BaseEntity {
+  constructor(x, y, w = 84, h = 18, props = {}) {
+    super('crumble_shelf', x, y, w, h, {
+      oneWay: true,
+      state: 'solid', // solid | shaking | gone
+      timer: 0,
+      shakeDuration: props.shakeDuration ?? 0.45,
+      respawnDuration: props.respawnDuration ?? 2.4,
+      ...props,
+    });
+  }
+
+  triggerStep() {
+    if (this.state !== 'solid') return false;
+    this.state = 'shaking';
+    this.timer = this.shakeDuration;
+    return true;
+  }
+
+  update(dt) {
+    if (this.state === 'shaking') {
+      this.timer = Math.max(0, this.timer - dt);
+      if (this.timer === 0) {
+        this.state = 'gone';
+        this.timer = this.respawnDuration;
+      }
+    } else if (this.state === 'gone') {
+      this.timer = Math.max(0, this.timer - dt);
+      if (this.timer === 0) {
+        this.state = 'solid';
+      }
+    }
+  }
+}
+
 export class Bed extends BaseEntity {
   constructor(x, y, w = 98, h = 38, props = {}) {
     super('bed', x, y, w, h, props);
@@ -454,6 +555,10 @@ export function createEntityFromDef(def) {
         def.h,
         def,
       );
+    case 'timed_switch':
+      return new TimedSwitch(def.x, def.y, def.w, def.h, def);
+    case 'crumble_shelf':
+      return new CrumbleShelf(def.x, def.y, def.w, def.h, def);
     default:
       return new BaseEntity(def.type, def.x, def.y, def.w, def.h, def);
   }
