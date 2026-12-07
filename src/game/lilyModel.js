@@ -7,7 +7,7 @@ import { COLORS, LILY_COLORS } from './constants.js';
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('./player.js').Lily} lily
- * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean }} [options]
+ * @param {{ assets?: import('./assets.js').AssetManager, renderScale?: number, showShadow?: boolean, showBarkBubble?: boolean, isEscaping?: boolean }} [options]
  */
 export function drawLily(ctx, lily, options = {}) {
   const {
@@ -15,6 +15,7 @@ export function drawLily(ctx, lily, options = {}) {
     renderScale = 1,
     showShadow = true,
     showBarkBubble = true,
+    isEscaping = false,
   } = options;
 
   const state = lily.animState || 'idle';
@@ -26,17 +27,33 @@ export function drawLily(ctx, lily, options = {}) {
   const anchorX = lily.x + lily.w / 2;
   const anchorY = lily.y + lily.h;
 
-  const spriteKey =
-    state === 'fall'
-      ? 'lily_jump'
-      : `lily_${state === 'push' || state === 'bark' ? 'idle' : state}`;
-  const sprite = assets?.get(spriteKey);
+  let sprite = null;
+  if (state === 'sleep') {
+    sprite = assets?.get('lily_sleep') ?? null;
+  } else if (lily.outfit !== 'natural') {
+    const isMoving = state === 'run' || state === 'jump' || state === 'fall';
+    const key =
+      isEscaping && isMoving
+        ? 'lily_carry'
+        : isMoving
+          ? 'lily_run'
+          : 'lily_idle';
+    sprite = assets?.get(key) ?? assets?.get('lily_idle') ?? null;
+  }
+
   if (sprite) {
-    ctx.save();
-    ctx.translate(anchorX, anchorY);
-    ctx.scale(facing * scaleX, scaleY);
-    ctx.drawImage(sprite, -lily.w / 2, -lily.h, lily.w, lily.h);
-    ctx.restore();
+    drawLilySprite(ctx, sprite, {
+      anchorX,
+      anchorY,
+      state,
+      t,
+      facing,
+      scaleX,
+      scaleY,
+      renderScale,
+      showShadow,
+      showBarkBubble,
+    });
     return;
   }
 
@@ -83,6 +100,79 @@ export function drawLily(ctx, lily, options = {}) {
   drawHead(ctx, lily, t, state);
 
   if (isBarking && showBarkBubble) {
+    drawBarkEffects(ctx, t, facing);
+  }
+
+  ctx.restore();
+}
+
+function drawLilySprite(
+  ctx,
+  sprite,
+  { anchorX, anchorY, state, t, facing, scaleX, scaleY, renderScale, showShadow, showBarkBubble },
+) {
+  if (showShadow) {
+    ctx.save();
+    ctx.fillStyle = COLORS.shadow;
+    const shadowW = state === 'sleep' ? 25 * renderScale : 20 * renderScale;
+    const shadowH = 4.5 * renderScale;
+    ctx.beginPath();
+    ctx.ellipse(anchorX, anchorY + 1, shadowW, shadowH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const isSleep = state === 'sleep';
+  const targetH = isSleep ? 34 : 44;
+  const aspect =
+    sprite.naturalWidth && sprite.naturalHeight
+      ? sprite.naturalWidth / sprite.naturalHeight
+      : 1;
+  const targetW = targetH * aspect;
+
+  let bounceY = 0;
+  let tilt = 0;
+  let breathScaleY = 1;
+
+  if (state === 'run') {
+    bounceY = Math.abs(Math.sin(t * 15)) * -3.5;
+    tilt = 0.06;
+  } else if (state === 'jump') {
+    tilt = -0.14;
+  } else if (state === 'fall') {
+    tilt = 0.1;
+  } else if (state === 'push') {
+    tilt = 0.16;
+  } else if (state === 'bark') {
+    tilt = -0.12;
+  } else if (isSleep) {
+    breathScaleY = 1 + Math.sin(t * 2.1) * 0.03;
+  }
+
+  ctx.save();
+  ctx.translate(anchorX, anchorY + bounceY);
+  ctx.scale(facing * scaleX, scaleY);
+
+  ctx.save();
+  ctx.scale(1, breathScaleY);
+  ctx.rotate(tilt);
+  ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+  ctx.restore();
+
+  if (isSleep) {
+    ctx.save();
+    if (facing === -1) {
+      ctx.scale(-1, 1);
+    }
+    const zRise = (t * 14) % 18;
+    ctx.fillStyle = LILY_COLORS.outline;
+    ctx.globalAlpha = 1 - zRise / 20;
+    ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
+    ctx.fillText('z', 14, -18 - zRise);
+    ctx.font = 'bold 9px Nunito, system-ui, sans-serif';
+    ctx.fillText('Z', 22, -25 - zRise * 0.7);
+    ctx.restore();
+  } else if (state === 'bark' && showBarkBubble) {
     drawBarkEffects(ctx, t, facing);
   }
 

@@ -115,6 +115,7 @@ export class Renderer {
         assets: this.assets,
         renderScale: 1.15,
         showShadow: false,
+        isEscaping: state.state === GAME_STATES.ESCAPE,
       });
     }
 

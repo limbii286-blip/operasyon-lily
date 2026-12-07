@@ -7,7 +7,7 @@
 export const SPRITE_MANIFEST = {
   lily_idle: 'assets/sprites/lily_idle.png',
   lily_run: 'assets/sprites/lily_run.png',
-  lily_jump: 'assets/sprites/lily_jump.png',
+  lily_carry: 'assets/sprites/lily_carry.png',
   lily_sleep: 'assets/sprites/lily_sleep.png',
   sude_idle: 'assets/sprites/sude_idle.png',
   sude_walk: 'assets/sprites/sude_walk.png',
