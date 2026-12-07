@@ -32,6 +32,7 @@ export function drawLily(ctx, lily, options = {}) {
   let sprite = null;
   let idleSprite = null;
   let runSprite = null;
+  let runSheet = null;
   let carrySprite = null;
 
   if (state === 'sleep') {
@@ -43,6 +44,7 @@ export function drawLily(ctx, lily, options = {}) {
     const prefix = lily.outfit === 'natural' ? 'lily_natural_' : 'lily_';
     idleSprite = assets?.get(`${prefix}idle`) ?? null;
     runSprite = assets?.get(`${prefix}run`) ?? null;
+    runSheet = assets?.get(`${prefix}run_sheet`) ?? null;
     carrySprite = assets?.get(`${prefix}carry`) ?? null;
     sprite = idleSprite ?? runSprite ?? carrySprite;
   }
@@ -65,6 +67,7 @@ export function drawLily(ctx, lily, options = {}) {
       vy: lily.vy || 0,
       idleSprite,
       runSprite,
+      runSheet,
       carrySprite,
     });
     return;
@@ -139,6 +142,7 @@ function drawLilySprite(
     vy = 0,
     idleSprite = null,
     runSprite = null,
+    runSheet = null,
     carrySprite = null,
   },
 ) {
@@ -156,6 +160,7 @@ function drawLilySprite(
   const isSleep = state === 'sleep';
   const isSad = sad || state === 'sad';
   let activeSprite = sprite;
+  let sheetFrameIdx = -1;
   let bounceY = 0;
   let tilt = 0;
   let stretchX = 1;
@@ -171,54 +176,44 @@ function drawLilySprite(
     stretchX = 1.03;
     bounceY = Math.sin(t * 10) * 0.7;
   } else if (state === 'run') {
-    const speedRatio = Math.min(1.25, Math.max(0.75, Math.abs(vx) / 230));
-    const cycle = t * (hasCarry ? 18 : 15) * speedRatio;
-    const wave = Math.sin(cycle);
+    const speedRatio = Math.min(1.4, Math.max(0.55, Math.abs(vx) / 220));
     if (hasCarry) {
+      const cycle = t * 14 * speedRatio;
+      const wave = Math.sin(cycle);
       activeSprite = carrySprite || runSprite || sprite;
-      bounceY = -Math.abs(wave) * 6.5;
-      tilt = wave * 0.11 + 0.05;
-      stretchX = 1 + wave * 0.08;
-      stretchY = 1 - wave * 0.07;
-      skewX = Math.cos(cycle) * 0.09;
-    } else if (state === 'sad') {
-    ctx.strokeStyle = LILY_COLORS.outline;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
-    ctx.stroke();
-
-    // Üzgün kaş & gözyaşı
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-2, -6.5);
-    ctx.lineTo(2.5, -8.5);
-    ctx.moveTo(6.5, -8.5);
-    ctx.lineTo(10.5, -6.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#7ec4e8';
-    ctx.beginPath();
-    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-      activeSprite = wave > -0.25 ? (runSprite || sprite) : (idleSprite || runSprite || sprite);
-      bounceY = wave > 0 ? -wave * 6.2 : Math.abs(wave) * 0.8;
-      tilt = Math.cos(cycle) * 0.095 + 0.04;
-      stretchX = 1 + wave * 0.065;
-      stretchY = 1 - wave * 0.055;
-      skewX = Math.cos(cycle) * 0.075;
+      bounceY = -Math.abs(wave) * 3.2;
+      tilt = wave * 0.045 + 0.035;
+      stretchX = 1 + wave * 0.03;
+      stretchY = 1 - wave * 0.025;
+    } else if (runSheet && runSheet.naturalWidth >= 4) {
+      const fps = 10.5 * speedRatio;
+      sheetFrameIdx = Math.floor(t * fps) % 4;
+      activeSprite = runSheet;
+      bounceY = sheetFrameIdx === 2 || sheetFrameIdx === 3 ? -2.2 : 0;
+      tilt = 0.025;
+    } else {
+      const cycle = t * 13 * speedRatio;
+      const wave = Math.sin(cycle);
+      activeSprite = runSprite || sprite;
+      bounceY = -Math.abs(wave) * 3.2;
+      tilt = 0.035;
+      stretchX = 1 + wave * 0.03;
+      stretchY = 1 - wave * 0.025;
     }
   } else if (state === 'push') {
-    const pushStep = Math.sin(t * 14);
-    activeSprite = hasCarry
-      ? (carrySprite || runSprite || sprite)
-      : pushStep > 0
-        ? (runSprite || sprite)
-        : (idleSprite || sprite);
-    tilt = 0.17;
-    stretchX = 1 + pushStep * 0.05;
-    stretchY = 1 - pushStep * 0.04;
+    if (!hasCarry && runSheet && runSheet.naturalWidth >= 4) {
+      sheetFrameIdx = Math.floor(t * 6.5) % 4;
+      activeSprite = runSheet;
+      tilt = 0.14;
+    } else {
+      const pushStep = Math.sin(t * 12);
+      activeSprite = hasCarry
+        ? (carrySprite || runSprite || sprite)
+        : (runSprite || sprite);
+      tilt = 0.15;
+      stretchX = 1 + pushStep * 0.03;
+      stretchY = 1 - pushStep * 0.025;
+    }
   } else if (state === 'jump' || state === 'fall') {
     activeSprite = hasCarry ? (carrySprite || runSprite || sprite) : (runSprite || idleSprite || sprite);
     tilt = Math.max(-0.22, Math.min(0.2, (vy / 520) * 0.22));
@@ -227,26 +222,6 @@ function drawLilySprite(
   } else if (state === 'bark') {
     activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     tilt = -0.12;
-  } else if (state === 'sad') {
-    ctx.strokeStyle = LILY_COLORS.outline;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
-    ctx.stroke();
-
-    // Üzgün kaş & gözyaşı
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-2, -6.5);
-    ctx.lineTo(2.5, -8.5);
-    ctx.moveTo(6.5, -8.5);
-    ctx.lineTo(10.5, -6.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#7ec4e8';
-    ctx.beginPath();
-    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
   } else {
     activeSprite = hasCarry ? (carrySprite || idleSprite || sprite) : (idleSprite || sprite);
     const breath = Math.sin(t * 3.2);
@@ -255,10 +230,12 @@ function drawLilySprite(
   }
 
   const targetH = isSleep ? 34 : 44;
-  const aspect =
-    activeSprite.naturalWidth && activeSprite.naturalHeight
-      ? activeSprite.naturalWidth / activeSprite.naturalHeight
-      : 1;
+  const srcW =
+    sheetFrameIdx >= 0
+      ? activeSprite.naturalWidth / 4
+      : activeSprite.naturalWidth || 1;
+  const srcH = activeSprite.naturalHeight || 1;
+  const aspect = srcW && srcH ? srcW / srcH : 1;
   const targetW = targetH * aspect;
 
   ctx.save();
@@ -271,7 +248,21 @@ function drawLilySprite(
     ctx.transform(1, 0, skewX, 1, 0, 0);
   }
   ctx.rotate(tilt);
-  ctx.drawImage(activeSprite, -targetW / 2, -targetH, targetW, targetH);
+  if (sheetFrameIdx >= 0) {
+    ctx.drawImage(
+      activeSprite,
+      sheetFrameIdx * srcW,
+      0,
+      srcW,
+      srcH,
+      -targetW / 2,
+      -targetH,
+      targetW,
+      targetH,
+    );
+  } else {
+    ctx.drawImage(activeSprite, -targetW / 2, -targetH, targetW, targetH);
+  }
 
   if (isSad) {
     // Üzgün köpek yavrusu ifadesi (düşük kaşlar, gözyaşı damlası, bükük dudak)

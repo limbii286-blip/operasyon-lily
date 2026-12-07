@@ -5,6 +5,7 @@ const CHARACTER_SPRITES = {
   sude: {
     idle: 'sude_idle',
     walk: 'sude_walk',
+    walk_sheet: 'sude_walk_sheet',
     walkNativeFacing: 1,
     caught: 'sude_caught',
     crouch_gingham: 'sude_caught_crouch',
@@ -15,6 +16,7 @@ const CHARACTER_SPRITES = {
   selinay: {
     idle: 'selinay_idle',
     walk: 'selinay_walk',
+    walk_sheet: 'selinay_walk_sheet',
     walkNativeFacing: 1,
     caught: 'selinay_angry',
     crouch_gingham: 'selinay_crouch_gingham',
@@ -25,12 +27,14 @@ const CHARACTER_SPRITES = {
   erkan: {
     idle: 'dad_idle',
     walk: 'erkan_walk',
+    walk_sheet: 'erkan_walk_sheet',
     walkNativeFacing: 1,
     caught: 'erkan_angry',
   },
   seyhan: {
     idle: 'seyhan_idle',
     walk: 'seyhan_walk',
+    walk_sheet: 'seyhan_walk_sheet',
     walkNativeFacing: -1,
     caught: 'seyhan_angry',
     crouch_gingham: 'seyhan_crouch_gingham',
@@ -91,6 +95,7 @@ export function drawSude(ctx, sude, options = {}) {
         ? cfg.walk
         : cfg.idle;
   const sprite = holdSprite ?? assets?.get(spriteKey) ?? idleSprite;
+  const walkSheet = assets?.get(cfg.walk_sheet) ?? null;
   if (sprite) {
     drawSudeSprite(ctx, sprite, sude, {
       mood,
@@ -99,6 +104,7 @@ export function drawSude(ctx, sude, options = {}) {
       renderScale,
       character,
       idleSprite,
+      walkSheet,
       walkNativeFacing: cfg.walkNativeFacing ?? 1,
       isHoldPose: Boolean(holdSprite),
       isCrouchPose: isCrouchStage,
@@ -147,6 +153,7 @@ function drawSudeSprite(
     renderScale,
     character = 'sude',
     idleSprite = null,
+    walkSheet = null,
     walkNativeFacing = 1,
     isHoldPose = false,
     isCrouchPose = false,
@@ -181,54 +188,49 @@ function drawSudeSprite(
   const targetH = isCrouchPose ? 98 : 128;
 
   if (isWalking) {
-    // Adım (walk) ve geçiş (idle) kareleri arasında doğal geçiş
-    const useWalkFrame = Math.abs(strideWave) > 0.36;
-    const activeSprite = useWalkFrame ? sprite : idleSprite || sprite;
-    const frameNativeFacing = useWalkFrame ? walkNativeFacing : 1;
-    const natW = activeSprite.naturalWidth || 200;
-    const natH = activeSprite.naturalHeight || 480;
+    if (walkSheet && walkSheet.naturalWidth >= 4) {
+      const fps = sude.urgent || mood === 'door_chase' ? 8.5 : 6.2;
+      const frameIdx = Math.floor(t * fps) % 4;
+      const srcW = walkSheet.naturalWidth / 4;
+      const srcH = walkSheet.naturalHeight || 480;
+      const targetW = targetH * (srcW / srcH);
+      const bobY = (frameIdx === 1 || frameIdx === 3 ? -2.5 : 0) * renderScale;
+
+      ctx.save();
+      ctx.translate(sude.x, sude.y + bobY);
+      ctx.scale(facing * renderScale, renderScale);
+      ctx.drawImage(
+        walkSheet,
+        frameIdx * srcW,
+        0,
+        srcW,
+        srcH,
+        -targetW / 2,
+        -targetH,
+        targetW,
+        targetH,
+      );
+
+      ctx.save();
+      ctx.translate(0, -14);
+      drawSpeechBubble(ctx, mood, facing, t, sude.urgent, character);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    const natW = sprite.naturalWidth || 200;
+    const natH = sprite.naturalHeight || 480;
     const targetW = targetH * (natW / natH);
-    const bobY = (Math.abs(strideWave) * 1.4 - (1 - Math.abs(strideWave)) * 5.2) * renderScale;
+    const bobY = -Math.abs(strideWave) * 3.0 * renderScale;
 
     ctx.save();
     ctx.translate(sude.x, sude.y + bobY);
     ctx.scale(facing * renderScale, renderScale);
-
-    // Alt gövde (bel -> terlikler, 4% bel örtüşmesi ile dikişsiz)
     ctx.save();
-    ctx.scale(frameNativeFacing, 1);
-    ctx.transform(1, 0, strideWave * 0.045, 1, 0, 0);
-    ctx.rotate(strideWave * 0.028);
-    ctx.drawImage(
-      activeSprite,
-      0,
-      natH * 0.48,
-      natW,
-      natH * 0.52,
-      -targetW / 2,
-      -targetH * 0.52,
-      targetW,
-      targetH * 0.52,
-    );
-    ctx.restore();
-
-    // Üst gövde (baş, saç, omuz & kollar — gecikmeli salınım)
-    const upperLagY = -Math.abs(Math.cos(cycle - 0.35)) * 1.4;
-    ctx.save();
-    ctx.scale(frameNativeFacing, 1);
-    ctx.translate(0, upperLagY);
-    ctx.rotate(-strideWave * 0.022 + 0.032);
-    ctx.drawImage(
-      activeSprite,
-      0,
-      0,
-      natW,
-      natH * 0.52,
-      -targetW / 2,
-      -targetH,
-      targetW,
-      targetH * 0.52,
-    );
+    ctx.scale(walkNativeFacing, 1);
+    ctx.rotate(strideWave * 0.018);
+    ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
     ctx.restore();
 
     ctx.save();
