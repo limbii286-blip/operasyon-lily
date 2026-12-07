@@ -23,8 +23,14 @@ export class Renderer {
 
   resize() {
     const parent = this.canvas.parentElement;
-    const availW = parent ? parent.clientWidth : window.innerWidth;
-    const availH = parent ? parent.clientHeight : window.innerHeight;
+    let availW = parent ? parent.clientWidth : window.innerWidth;
+    let availH = parent ? parent.clientHeight : window.innerHeight;
+    if (parent && typeof getComputedStyle === 'function') {
+      const cs = getComputedStyle(parent);
+      availW -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      availH -= (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    }
+    if (availW <= 0 || availH <= 0) return;
 
     const targetAspect = WORLD_WIDTH / WORLD_HEIGHT;
     let cssW = availW;

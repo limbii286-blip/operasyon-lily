@@ -32,6 +32,13 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #app {
@@ -52,10 +59,18 @@ body {
   justify-content: center;
 }
 
+#canvas-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+}
+
 #game-canvas {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
   border-radius: 14px;
   box-shadow: 0 12px 32px var(--shadow);
   background-color: var(--cream);
@@ -68,7 +83,7 @@ body {
   pointer-events: none;
 }
 
-/* --- HUD --- */
+/* --- Sade Tek Satır HUD --- */
 .hud-top-bar {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
@@ -80,13 +95,6 @@ body {
   gap: 8px;
 }
 
-.hud-left-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .hud-right-group {
   display: flex;
   align-items: center;
@@ -94,63 +102,43 @@ body {
   flex-shrink: 0;
 }
 
-.hud-level-tabs {
-  display: flex;
-  gap: 4px;
-  pointer-events: auto;
-}
-
-.hud-level-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2.5px solid var(--outline);
-  background: rgba(253, 246, 236, 0.92);
-  color: var(--outline);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.hud-level-btn.is-active {
-  background: var(--warm-yellow);
-}
-
 .hud-pill {
-  padding: 6px 13px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: rgba(253, 246, 236, 0.92);
   border: 2.5px solid var(--outline);
-  box-shadow: 0 4px 10px var(--shadow);
-  font-size: 13px;
-  font-weight: 700;
+  box-shadow: 0 3px 10px var(--shadow);
+  font-size: 13.5px;
+  font-weight: 800;
   color: var(--outline);
   white-space: nowrap;
 }
 
-.hud-mission {
-  text-align: center;
+.hud-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 170px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hud-mission.is-danger,
-.hud-timer.is-danger {
+.hud-status-pill.is-danger {
   background: var(--danger);
   color: var(--cream);
   animation: pulseBadge 0.7s ease-in-out infinite alternate;
 }
 
-.hud-bonus {
-  opacity: 0.45;
-  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+.hud-bonus-dot {
+  opacity: 0.35;
+  filter: grayscale(1);
+  transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
 }
 
-.hud-bonus.is-collected {
+.hud-bonus-dot.is-collected {
   opacity: 1;
-  background: var(--warm-yellow);
-  transform: scale(1.08);
+  filter: none;
+  transform: scale(1.18);
 }
 
 .hud-icon-btn {
@@ -169,6 +157,7 @@ body {
   box-shadow: 0 3px 0 var(--outline);
   cursor: pointer;
   touch-action: none;
+  flex-shrink: 0;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
@@ -217,14 +206,14 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 5px 0 var(--outline), 0 8px 16px var(--shadow);
+  box-shadow: 0 4px 0 var(--outline), 0 8px 16px var(--shadow);
   cursor: pointer;
   touch-action: none;
   transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.08s ease;
 }
 
 .touch-btn-dir {
-  background: rgba(253, 246, 236, 0.88);
+  background: rgba(253, 246, 236, 0.9);
 }
 
 .touch-btn-bark {
@@ -278,7 +267,7 @@ body {
 
 .modal-card,
 .menu-card {
-  width: min(400px, 92vw);
+  width: min(390px, 92vw);
   max-height: 92dvh;
   overflow-y: auto;
   touch-action: pan-y;
@@ -302,10 +291,18 @@ body {
 }
 
 .modal-sub {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
   color: var(--wood-dark);
+}
+
+.modal-hint-retry {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--outline);
+  opacity: 0.78;
 }
 
 .bones-row {
@@ -390,15 +387,13 @@ body {
   display: none !important;
 }
 
-.menu-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--warm-yellow);
-  border: 2px solid var(--outline);
-  font-size: 12px;
+.menu-kicker {
+  font-size: 12.5px;
   font-weight: 800;
-  margin-bottom: 8px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--terracotta);
+  margin-bottom: 4px;
 }
 
 .menu-title {
@@ -409,20 +404,16 @@ body {
 }
 
 .menu-desc {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
   color: var(--wood-dark);
 }
 
-.menu-bones-pill {
-  display: inline-block;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--beige);
-  border: 2.5px solid var(--outline);
-  font-size: 14px;
+.menu-bones-line {
+  font-size: 15px;
   font-weight: 800;
+  color: var(--outline);
   margin-bottom: 14px;
 }
 
@@ -453,17 +444,9 @@ body {
   cursor: pointer;
 }
 
-.portrait-tip {
-  display: none;
-  margin: 12px 0 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--wood-dark);
-}
-
 /* --- Bölüm Seçimi --- */
 .level-select-wrap {
-  width: min(800px, 95vw);
+  width: min(820px, 95vw);
   max-height: 92dvh;
   overflow-y: auto;
   touch-action: pan-y;
@@ -547,7 +530,7 @@ body {
 
 .level-name {
   margin: 2px 0 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--outline);
 }
 
@@ -565,34 +548,16 @@ body {
   margin-bottom: 4px;
 }
 
-/* --- Tablet & Mobil Responsive Kurallar --- */
-@media (max-width: 900px) {
-  .hud-level-tabs {
-    display: none;
-  }
-}
-
+/* --- Mobil & Tablet %100 Uyum --- */
 @media (max-width: 760px) {
   #game-canvas {
     border-radius: 0;
     box-shadow: none;
   }
 
-  .hud-top-bar {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  .hud-mission {
-    order: 3;
-    flex: 1 0 100%;
-    font-size: 12px;
-    padding: 5px 10px;
-  }
-
   .hud-pill {
     font-size: 12px;
-    padding: 5px 10px;
+    padding: 5px 11px;
   }
 
   .hud-icon-btn {
@@ -633,38 +598,28 @@ body {
   }
 }
 
+/* Dikey Mobil: Oyun alanı üst HUD ve alt dokunmatik butonlar arasında sıfır çakışmayla oturur */
 @media (orientation: portrait) and (max-width: 760px) {
-  #stage {
-    padding-top: 86px;
-    padding-bottom: 118px;
-  }
-
-  .portrait-tip {
-    display: block;
+  #canvas-wrap {
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 48px));
+    padding-bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px));
   }
 }
 
+/* Yatay Mobil: Tam ekran oyun alanı + kompakt tek satır HUD + yarı saydam parmak butonları */
 @media (max-height: 500px) {
-  #stage {
+  #canvas-wrap {
     padding-top: 0;
     padding-bottom: 0;
   }
 
   .hud-top-bar {
     top: max(6px, env(safe-area-inset-top));
-    flex-wrap: nowrap;
-  }
-
-  .hud-mission {
-    order: 0;
-    flex: 0 1 auto;
-    font-size: 11px;
-    padding: 4px 10px;
   }
 
   .hud-pill {
-    font-size: 11px;
-    padding: 4px 9px;
+    font-size: 11.5px;
+    padding: 4px 10px;
   }
 
   .hud-icon-btn {
@@ -682,7 +637,7 @@ body {
     width: 54px;
     height: 54px;
     font-size: 17px;
-    opacity: 0.8;
+    opacity: 0.74;
   }
 
   .touch-btn-bark {

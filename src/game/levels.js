@@ -366,6 +366,7 @@ export const LEVELS = [
       { x: 0, y: 466, w: 960, h: 74, kind: 'floor' },
       { x: 130, y: 315, w: 125, h: 18, oneWay: true, kind: 'shelf' },
       { x: 740, y: 320, w: 200, h: 20, oneWay: true, kind: 'shelf' },
+      { x: 882, y: 394, w: 62, h: 16, oneWay: true, kind: 'shelf' },
     ],
     entities: [
       { type: 'bouncy_couch', x: 180, y: 418, w: 100, h: 48 },
@@ -485,7 +486,7 @@ export const LEVELS = [
     },
     bonus: {
       x: 440,
-      y: 132,
+      y: 150,
       w: 36,
       h: 34,
       kind: 'bone_treat',
@@ -494,7 +495,7 @@ export const LEVELS = [
     platforms: [
       { x: 0, y: 466, w: 960, h: 74, kind: 'floor' },
       { x: 250, y: 280, w: 115, h: 18, oneWay: true, kind: 'shelf' },
-      { x: 405, y: 170, w: 110, h: 18, oneWay: true, kind: 'shelf' },
+      { x: 405, y: 188, w: 110, h: 18, oneWay: true, kind: 'shelf' },
       { x: 755, y: 270, w: 165, h: 196, kind: 'counter' },
       { x: 720, y: 135, w: 200, h: 20, oneWay: true, kind: 'shelf' },
     ],
@@ -508,7 +509,7 @@ export const LEVELS = [
       {
         type: 'timed_switch',
         x: 438,
-        y: 156,
+        y: 174,
         w: 44,
         h: 14,
         linkId: 'attic-gate',
@@ -562,15 +563,15 @@ export const LEVELS = [
     },
     platforms: [
       { x: 0, y: 466, w: 960, h: 74, kind: 'floor' },
-      { x: 140, y: 240, w: 140, h: 18, oneWay: true, kind: 'shelf' },
+      { x: 240, y: 240, w: 150, h: 18, oneWay: true, kind: 'shelf' },
       { x: 305, y: 185, w: 100, h: 18, oneWay: true, kind: 'shelf' },
       { x: 640, y: 315, w: 300, h: 20, oneWay: true, kind: 'shelf' },
       { x: 785, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
-      { type: 'pouf', x: 180, y: 190, w: 58, h: 50 },
-      { type: 'creaky_floor', x: 270, y: 458, w: 62, h: 10 },
+      { type: 'pouf', x: 295, y: 190, w: 58, h: 50 },
+      { type: 'creaky_floor', x: 245, y: 458, w: 56, h: 10 },
       { type: 'grumpy_cat', x: 326, y: 149, w: 56, h: 36 },
       {
         type: 'robot_vacuum',

@@ -1,25 +1,10 @@
 import { GAME_STATES } from './constants.js';
 
 /**
- * Ekranlar (Açılış, Bölüm Seçimi, Sonuç), oyun içi HUD ve
+ * Ekranlar (Açılış, Bölüm Seçimi, Sonuç), sade oyun içi HUD ve
  * mobil çoklu dokunmatik buton yöneticisi.
  */
 export class UIManager {
-  /**
-   * @param {HTMLElement} uiLayer
-   * @param {HTMLElement} touchControls
-   * @param {import('./input.js').InputManager} input
-   * @param {{
-   *   onPlay?: () => void,
-   *   onOpenLevelSelect?: () => void,
-   *   onOpenMenu?: () => void,
-   *   onRetry?: () => void,
-   *   onNextLevel?: () => void,
-   *   onSelectLevel?: (index: number) => void,
-   *   onToggleMute?: () => void,
-   *   onToggleOutfit?: () => void
-   * }} [callbacks]
-   */
   constructor(uiLayer, touchControls, input, callbacks = {}) {
     this.uiLayer = uiLayer;
     this.touchControls = touchControls;
@@ -27,18 +12,17 @@ export class UIManager {
     this.callbacks = callbacks;
 
     this.hudBarEl = null;
-    this.missionEl = null;
-    this.timerEl = null;
+    this.statusPillEl = null;
+    this.statusTextEl = null;
     this.bonusEl = null;
     this.screenEl = null;
     this.modalEl = null;
     this.muteBtn = null;
-    this.levelBtns = [];
     this.loseKeyCleanup = null;
   }
 
-  init(levelCount = 3, muted = false) {
-    this.#renderHud(levelCount, muted);
+  init(_levelCount = 10, muted = false) {
+    this.#renderHud(muted);
     this.#renderTouchControls();
   }
 
@@ -57,20 +41,17 @@ export class UIManager {
     this.muteBtn.setAttribute('aria-label', muted ? 'Sesi Aç' : 'Sesi Kapat');
   }
 
-  /**
-   * @param {{ totalBones: number, maxBones: number, muted: boolean, outfit: string }} info
-   */
   showMenu({ totalBones, maxBones, muted, outfit }) {
     if (!this.screenEl) return;
     const outfitLabel = outfit === 'gingham' ? '👗 Pötikare' : '🐾 Doğal';
     this.screenEl.innerHTML = `
       <div class="menu-card">
-        <div class="menu-badge">Evde Kimse Yokken</div>
+        <div class="menu-kicker">Evde Kimse Yokken</div>
         <h1 class="menu-title">Operasyon Lily</h1>
         <p class="menu-desc">
           Gizli mamaları ve kayıp çorapları kap, Sude gelmeden yatağına dön!
         </p>
-        <div class="menu-bones-pill">🦴 ${totalBones} / ${maxBones} Kemik</div>
+        <div class="menu-bones-line">🦴 ${totalBones} / ${maxBones} Kemik</div>
         <div class="menu-actions">
           <button type="button" class="cozy-btn cozy-btn-lg" data-menu-play>Oyna</button>
           <button type="button" class="cozy-btn cozy-btn-secondary" data-menu-levels>Bölümler</button>
@@ -83,7 +64,6 @@ export class UIManager {
             ${outfitLabel}
           </button>
         </div>
-        <p class="portrait-tip">📱 İpucu: Yatay ekranda daha rahat oynanır</p>
       </div>
     `;
     this.screenEl.classList.add('is-visible');
@@ -102,9 +82,6 @@ export class UIManager {
     });
   }
 
-  /**
-   * @param {{ levels: Array<object>, progress: { levels: Record<string, { bones: number, bestTime: number | null }> } }} data
-   */
   showLevelSelect({ levels, progress }) {
     if (!this.screenEl) return;
 
@@ -167,33 +144,25 @@ export class UIManager {
   }
 
   updateHud(info) {
-    if (!this.missionEl || !this.timerEl || !this.bonusEl) return;
+    if (!this.statusPillEl || !this.statusTextEl || !this.bonusEl) return;
 
     if (info.state === GAME_STATES.ESCAPE) {
-      this.missionEl.textContent = 'Sude geliyor! Yatağa dön!';
-      this.missionEl.classList.add('is-danger');
-      this.timerEl.textContent = `${Math.max(0, info.escapeTimer).toFixed(1)} sn`;
-      this.timerEl.classList.add('is-danger');
+      this.statusTextEl.textContent = `Sude geliyor! ${Math.max(0, info.escapeTimer).toFixed(1)}s`;
+      this.statusPillEl.classList.add('is-danger');
     } else if (info.sudeInvestigating) {
-      this.missionEl.textContent =
+      const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
+      this.statusTextEl.textContent =
         info.sudeArrivalReason === 'time'
-          ? 'Sude eve geldi! Yakalanma!'
-          : "Sude 'Lily noldu?' diye geliyor!";
-      this.missionEl.classList.add('is-danger');
-      this.timerEl.textContent = `⏳ ${Math.ceil(Math.max(0, info.remainingTime ?? 0))}s`;
-      this.timerEl.classList.add('is-danger');
+          ? `Sude eve geldi! ${rem}s`
+          : `Sude 'Lily noldu?' • ${rem}s`;
+      this.statusPillEl.classList.add('is-danger');
     } else {
       const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
-      this.missionEl.textContent = `Hedef: ${info.targetLabel}`;
-      this.missionEl.classList.remove('is-danger');
-      this.timerEl.textContent = `⏳ ${rem}s`;
-      this.timerEl.classList.toggle('is-danger', rem <= 10);
+      this.statusTextEl.textContent = `Bölüm ${info.levelIndex + 1} • ⏳ ${rem}s`;
+      this.statusPillEl.classList.toggle('is-danger', rem <= 10);
     }
 
     this.bonusEl.classList.toggle('is-collected', info.bonusCollected);
-    this.levelBtns.forEach((btn, idx) => {
-      btn.classList.toggle('is-active', idx === info.levelIndex);
-    });
   }
 
   showResult(result) {
@@ -235,9 +204,9 @@ export class UIManager {
     } else {
       this.modalEl.innerHTML = `
         <div class="modal-card">
-          <h2 class="modal-title is-danger">${result.title || 'Yakalandın!'}</h2>
+          <h2 class="modal-title is-danger">${result.title || 'Yandın!'}</h2>
           <p class="modal-sub">${result.reason || 'Sude seni gördü!'}</p>
-          <p class="modal-sub" style="font-size:13px;opacity:0.85;">Tekrar denemek için bir tuşa bas veya ekrana dokun</p>
+          <p class="modal-hint-retry">Tekrar denemek için bir tuşa bas veya ekrana dokun</p>
           <div class="modal-actions">
             <button type="button" class="cozy-btn" data-modal-retry>Tekrar Dene</button>
           </div>
@@ -286,27 +255,21 @@ export class UIManager {
     this.modalEl.innerHTML = '';
   }
 
-  #renderHud(levelCount = 3, muted = false) {
-    const levelTabs = Array.from({ length: levelCount }, (_, idx) => {
-      return `<button type="button" class="hud-level-btn" data-level-idx="${idx}">${idx + 1}</button>`;
-    }).join('');
-
+  #renderHud(muted = false) {
     this.uiLayer.innerHTML = `
       <div class="hud-top-bar" data-hud-bar>
-        <div class="hud-left-controls">
-          <button
-            type="button"
-            class="hud-icon-btn"
-            data-action-menu
-            aria-label="Menü"
-            title="Menü"
-          >☰</button>
-          <div class="hud-level-tabs">${levelTabs}</div>
+        <button
+          type="button"
+          class="hud-icon-btn"
+          data-action-menu
+          aria-label="Menü"
+          title="Menü"
+        >☰</button>
+        <div class="hud-pill hud-status-pill" data-hud-status>
+          <span data-hud-status-text>Bölüm 1 • ⏳ 42s</span>
+          <span class="hud-bonus-dot" data-hud-bonus title="Gizli Ganimet">🧦</span>
         </div>
-        <div class="hud-pill hud-mission" data-hud-mission>Operasyon Başlıyor...</div>
         <div class="hud-right-group">
-          <div class="hud-pill hud-bonus" data-hud-bonus title="Gizli Ganimet">🧦</div>
-          <div class="hud-pill hud-timer" data-hud-timer>0.0s</div>
           <button
             type="button"
             class="hud-icon-btn"
@@ -328,13 +291,12 @@ export class UIManager {
     `;
 
     this.hudBarEl = this.uiLayer.querySelector('[data-hud-bar]');
-    this.missionEl = this.uiLayer.querySelector('[data-hud-mission]');
-    this.timerEl = this.uiLayer.querySelector('[data-hud-timer]');
+    this.statusPillEl = this.uiLayer.querySelector('[data-hud-status]');
+    this.statusTextEl = this.uiLayer.querySelector('[data-hud-status-text]');
     this.bonusEl = this.uiLayer.querySelector('[data-hud-bonus]');
     this.screenEl = this.uiLayer.querySelector('[data-screen-overlay]');
     this.modalEl = this.uiLayer.querySelector('[data-modal]');
     this.muteBtn = this.uiLayer.querySelector('[data-action-mute]');
-    this.levelBtns = [...this.uiLayer.querySelectorAll('[data-level-idx]')];
 
     this.uiLayer.querySelector('[data-action-menu]')?.addEventListener('click', () => {
       this.callbacks.onOpenMenu?.();
@@ -342,13 +304,6 @@ export class UIManager {
     this.muteBtn?.addEventListener('click', () => {
       this.callbacks.onToggleMute?.();
     });
-
-    for (const btn of this.levelBtns) {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.getAttribute('data-level-idx'));
-        this.callbacks.onSelectLevel?.(idx);
-      });
-    }
 
     const resetBtn = this.uiLayer.querySelector('[data-action="reset"]');
     if (resetBtn) {
@@ -387,6 +342,8 @@ export class UIManager {
         >▲</button>
       </div>
     `;
+
+    this.touchControls.addEventListener('contextmenu', (e) => e.preventDefault());
 
     const buttons = this.touchControls.querySelectorAll('[data-action]');
     for (const btn of buttons) {
