@@ -43,6 +43,23 @@ export const LILY_COLORS = {
   bellYellow: '#f4c95d',
 };
 
+export const SUDE_COLORS = {
+  outline: '#4a3525',
+  skin: '#ecc0a3',
+  skinShadow: '#d9a484',
+  blush: '#e59696',
+  hairBase: '#6f4c32',
+  hairHighlight: '#a87a4e',
+  hairShadow: '#4e3320',
+  eye: '#5a3822',
+  lip: '#d1737c',
+  gold: '#f4c95d',
+  shirtCream: '#fdf6ec',
+  shirtStripe: '#3e2c22',
+  leggings: '#4a2c2a',
+  slipper: '#f2a7b3',
+};
+
 export const PHYSICS = {
   gravity: 1550,
   maxFallSpeed: 820,

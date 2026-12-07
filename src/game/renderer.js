@@ -1,5 +1,6 @@
 import { COLORS, GAME_STATES, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { drawLily } from './lilyModel.js';
+import { drawSude } from './sudeModel.js';
 
 /**
  * Cozy 2D illüstrasyon çizicisi.
@@ -77,6 +78,8 @@ export class Renderer {
         renderScale: 1.15,
       });
     }
+
+    this.#drawSudeInScene(ctx, state);
 
     if (state.state === GAME_STATES.ESCAPE) {
       this.#drawEscapeVignette(
@@ -1107,6 +1110,52 @@ export class Renderer {
 
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  }
+
+  #drawSudeInScene(ctx, state) {
+    const elapsed = state.elapsed || 0;
+    const floorY = 466;
+
+    if (state.state === GAME_STATES.MENU) {
+      drawSude(
+        ctx,
+        { x: 825, y: floorY, facing: -1, mood: 'wave', animTime: elapsed },
+        { assets: this.assets, renderScale: 1.2 },
+      );
+    } else if (
+      state.state === GAME_STATES.ESCAPE &&
+      (state.escapeTimer ?? 10) <= 4.5
+    ) {
+      const t = Math.min(1, (4.5 - (state.escapeTimer ?? 0)) / 1.2);
+      const peekX = 970 - t * 65;
+      drawSude(
+        ctx,
+        { x: peekX, y: floorY, facing: -1, mood: 'peek', animTime: elapsed },
+        { assets: this.assets, renderScale: 1.2 },
+      );
+    } else if (state.state === GAME_STATES.WON && state.bed) {
+      drawSude(
+        ctx,
+        {
+          x: state.bed.x + state.bed.w + 68,
+          y: floorY,
+          facing: -1,
+          mood: 'happy',
+          animTime: elapsed,
+        },
+        { assets: this.assets, renderScale: 1.15 },
+      );
+    } else if (state.state === GAME_STATES.CAUGHT && state.lily) {
+      const sudeX = Math.min(
+        WORLD_WIDTH - 60,
+        Math.max(120, state.lily.x + state.lily.w + 56),
+      );
+      drawSude(
+        ctx,
+        { x: sudeX, y: floorY, facing: -1, mood: 'caught', animTime: elapsed },
+        { assets: this.assets, renderScale: 1.15 },
+      );
+    }
   }
 
   /**
