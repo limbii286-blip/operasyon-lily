@@ -1,0 +1,506 @@
+import { AssetManager } from './assets.js';
+import { AudioManager } from './audio.js';
+import {
+  FIXED_DT,
+  GAME_STATES,
+  PHYSICS,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './constants.js';
+import {
+  Bed,
+  BonusLoot,
+  BouncyCouch,
+  CreakyFloor,
+  FallingPillow,
+  GrumpyCat,
+  Pouf,
+  RobotVacuum,
+  TargetLoot,
+  createEntityFromDef,
+} from './entities.js';
+import { InputManager } from './input.js';
+import { LEVELS } from './levels.js';
+import { rectsOverlap } from './physics.js';
+import { Lily } from './player.js';
+import { Renderer } from './renderer.js';
+import { StorageManager } from './storage.js';
+import { UIManager } from './ui.js';
+
+/**
+ * Ana oyun yöneticisi: sabit adımlı güncelleme ve 60 FPS çizim döngüsü.
+ */
+export class Game {
+  /**
+   * @param {{ canvas: HTMLCanvasElement, uiLayer: HTMLElement, touchControls: HTMLElement }} elements
+   */
+  constructor({ canvas, uiLayer, touchControls }) {
+    this.assets = new AssetManager();
+    this.audio = new AudioManager();
+    this.storage = new StorageManager();
+    this.input = new InputManager({
+      onInteraction: () => this.audio.unlock(),
+    });
+    this.renderer = new Renderer(canvas, this.assets);
+    this.ui = new UIManager(uiLayer, touchControls, this.input, {
+      onRetry: () => this.loadLevel(this.currentLevelIndex),
+      onNextLevel: () => this.nextLevel(),
+      onSelectLevel: (idx) => this.loadLevel(idx),
+    });
+
+    this.state = GAME_STATES.PLAYING;
+    this.worldBounds = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
+    this.currentLevelIndex = 0;
+    this.level = LEVELS[0];
+    this.lily = new Lily(this.level.spawn.x, this.level.spawn.y);
+
+    this.platforms = [];
+    this.entities = [];
+    this.bed = null;
+    this.target = null;
+    this.bonus = null;
+
+    this.particles = [];
+    this.barkWaves = [];
+    this.runDustTimer = 0;
+    this.levelTimer = 0;
+    this.escapeTimer = 0;
+
+    this.elapsed = 0;
+    this.accumulator = 0;
+    this.lastTime = 0;
+    this.rafId = null;
+
+    this.#onResize = this.#onResize.bind(this);
+    this.#loop = this.#loop.bind(this);
+  }
+
+  async start() {
+    window.addEventListener('resize', this.#onResize);
+    this.input.attach();
+    this.ui.init(LEVELS.length);
+    this.loadLevel(0);
+    await this.assets.loadAll();
+
+    this.lastTime = performance.now();
+    this.rafId = requestAnimationFrame(this.#loop);
+  }
+
+  destroy() {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+    }
+    window.removeEventListener('resize', this.#onResize);
+    this.input.detach();
+  }
+
+  nextLevel() {
+    const nextIdx = (this.currentLevelIndex + 1) % LEVELS.length;
+    this.loadLevel(nextIdx);
+  }
+
+  /**
+   * @param {number} index
+   */
+  loadLevel(index) {
+    this.currentLevelIndex = index;
+    const def = LEVELS[index] || LEVELS[0];
+    this.level = def;
+
+    this.platforms = def.platforms.map((p) => ({ ...p }));
+    this.entities = def.entities.map((e) => createEntityFromDef(e));
+    this.bed = new Bed(def.bed.x, def.bed.y, def.bed.w, def.bed.h);
+    this.target = new TargetLoot(
+      def.target.x,
+      def.target.y,
+      def.target.w,
+      def.target.h,
+      { kind: def.target.kind, label: def.target.label },
+    );
+    this.bonus = def.bonus
+      ? new BonusLoot(def.bonus.x, def.bonus.y, def.bonus.w, def.bonus.h, {
+          kind: def.bonus.kind,
+          label: def.bonus.label,
+        })
+      : null;
+
+    this.lily.reset(def.spawn.x, def.spawn.y);
+    this.particles = [];
+    this.barkWaves = [];
+    this.runDustTimer = 0;
+    this.levelTimer = 0;
+    this.escapeTimer = def.escapeTime;
+    this.state = GAME_STATES.PLAYING;
+    this.ui.hideResult();
+    this.#syncHud();
+  }
+
+  #onResize() {
+    this.renderer.resize();
+  }
+
+  /**
+   * @param {number} now
+   */
+  #loop(now) {
+    const frameDt = Math.min((now - this.lastTime) / 1000, 0.1);
+    this.lastTime = now;
+    this.accumulator += frameDt;
+
+    while (this.accumulator >= FIXED_DT) {
+      this.#update(FIXED_DT);
+      this.accumulator -= FIXED_DT;
+      this.input.endFrame();
+    }
+
+    this.renderer.render({
+      state: this.state,
+      elapsed: this.elapsed,
+      roomTheme: this.level.roomTheme,
+      escapeTimer: this.escapeTimer,
+      escapeDuration: this.level.escapeTime,
+      lily: this.lily,
+      platforms: this.platforms,
+      entities: this.entities,
+      bed: this.bed,
+      target: this.target,
+      bonus: this.bonus,
+      particles: this.particles,
+      barkWaves: this.barkWaves,
+    });
+
+    this.rafId = requestAnimationFrame(this.#loop);
+  }
+
+  /**
+   * @param {number} dt
+   */
+  #update(dt) {
+    this.elapsed += dt;
+
+    if (this.input.state.resetPressed) {
+      this.loadLevel(this.currentLevelIndex);
+      return;
+    }
+
+    if (this.state === GAME_STATES.WON) {
+      this.lily.animTime += dt;
+      this.lily.blinkTimer += dt;
+      this.#updateEffects(dt);
+      return;
+    }
+
+    if (this.state !== GAME_STATES.PLAYING && this.state !== GAME_STATES.ESCAPE) {
+      for (const entity of this.entities) {
+        if (entity instanceof GrumpyCat) entity.update(dt);
+      }
+      this.#updateEffects(dt);
+      return;
+    }
+
+    this.levelTimer += dt;
+
+    const pushables = this.entities.filter(
+      (e) => e instanceof Pouf || (e instanceof FallingPillow && e.fallen),
+    );
+    const couches = this.entities.filter((e) => e instanceof BouncyCouch);
+    const solidPlatforms = [...this.platforms, ...couches];
+
+    const preVy = this.lily.vy;
+    this.lily.update(
+      dt,
+      this.input.state,
+      solidPlatforms,
+      this.worldBounds,
+      pushables,
+    );
+
+    // Yaylı koltuk minderi sıçrama kontrolü
+    for (const couch of couches) {
+      const horizOverlap =
+        this.lily.x + this.lily.w > couch.x + 6 &&
+        this.lily.x < couch.x + couch.w - 6;
+      const landedOnCouch =
+        this.lily.onGround &&
+        preVy >= 0 &&
+        horizOverlap &&
+        Math.abs(this.lily.y + this.lily.h - couch.y) <= 6;
+
+      if (landedOnCouch) {
+        this.lily.vy = PHYSICS.bounceVelocity;
+        this.lily.onGround = false;
+        this.lily.justLanded = false;
+        this.lily.scaleX = 0.78;
+        this.lily.scaleY = 1.28;
+        couch.triggerBounce();
+        this.audio.play('bounce');
+        this.#spawnDust(this.lily.x + this.lily.w / 2, couch.y, 6);
+      }
+    }
+
+    // Parçacık & havlama tepkileri
+    if (this.lily.justJumped) {
+      this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 5);
+      this.audio.play('jump');
+    }
+    if (this.lily.justLanded) {
+      this.#spawnDust(this.lily.x + this.lily.w / 2, this.lily.y + this.lily.h, 7);
+      this.audio.play('land');
+    }
+    if (this.lily.onGround && Math.abs(this.lily.vx) > 90) {
+      this.runDustTimer -= dt;
+      if (this.runDustTimer <= 0) {
+        this.runDustTimer = 0.14;
+        this.#spawnDust(
+          this.lily.x + this.lily.w / 2 - this.lily.facing * 12,
+          this.lily.y + this.lily.h,
+          2,
+        );
+      }
+    }
+
+    if (this.lily.justBarked) {
+      this.audio.play('bark');
+      this.#handleBark();
+    }
+
+    // Varlık güncellemeleri
+    for (const entity of this.entities) {
+      entity.update(dt, { poufs: pushables });
+      if (entity instanceof FallingPillow && entity.justLanded) {
+        this.audio.play('pillowDrop');
+        this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);
+      }
+    }
+    this.target?.update(dt);
+    this.bonus?.update(dt);
+
+    // Gıcırdayan parke -> huysuz kedi uyanma kontrolü
+    if (this.lily.onGround) {
+      for (const entity of this.entities) {
+        if (!(entity instanceof CreakyFloor)) continue;
+        const footOverlap =
+          this.lily.x + this.lily.w - 8 > entity.x &&
+          this.lily.x + 8 < entity.x + entity.w &&
+          Math.abs(this.lily.y + this.lily.h - 466) <= 8;
+
+        if (footOverlap) {
+          entity.triggered = true;
+          for (const other of this.entities) {
+            if (other instanceof GrumpyCat) {
+              other.wakeUp();
+            }
+          }
+          this.audio.play('creak');
+          this.audio.play('catWake');
+          this.#loseLevel('Gıcırdayan parke uyuyan huysuz kediyi uyandırdı!');
+          return;
+        }
+      }
+    }
+
+    // Robot süpürge çarpışması (sersemlememişse Lily'yi hafifçe iter)
+    for (const entity of this.entities) {
+      if (!(entity instanceof RobotVacuum) || entity.stunTimer > 0) continue;
+      if (rectsOverlap(this.lily, entity) && this.lily.knockbackTimer <= 0) {
+        const lilyCenter = this.lily.x + this.lily.w / 2;
+        const vacCenter = entity.x + entity.w / 2;
+        const pushDir = lilyCenter < vacCenter ? -1 : 1;
+        this.lily.vx = pushDir * 240;
+        this.lily.vy = -210;
+        this.lily.knockbackTimer = 0.22;
+        this.#spawnSparkles(lilyCenter, this.lily.y + this.lily.h / 2, 5, '#eb9475');
+      }
+    }
+
+    // Gizli bonus ganimet kontrolü
+    if (this.bonus && !this.bonus.collected && rectsOverlap(this.lily, this.bonus)) {
+      this.bonus.collected = true;
+      this.audio.play('pickup');
+      this.#spawnSparkles(
+        this.bonus.x + this.bonus.w / 2,
+        this.bonus.y + this.bonus.h / 2,
+        12,
+        '#f4d37e',
+      );
+    }
+
+    // Ana hedef kontrolü -> ESCAPE aşamasına geçiş
+    if (
+      this.state === GAME_STATES.PLAYING &&
+      this.target &&
+      !this.target.collected &&
+      rectsOverlap(this.lily, this.target)
+    ) {
+      this.target.collected = true;
+      this.state = GAME_STATES.ESCAPE;
+      this.escapeTimer = this.level.escapeTime;
+      this.audio.play('pickup');
+      this.#spawnSparkles(
+        this.target.x + this.target.w / 2,
+        this.target.y + this.target.h / 2,
+        16,
+        '#f4d37e',
+      );
+    }
+
+    // Kaçış geri sayımı ve yatağa dönüş kontrolü
+    if (this.state === GAME_STATES.ESCAPE) {
+      this.escapeTimer -= dt;
+      if (
+        this.bed &&
+        this.lily.onGround &&
+        rectsOverlap(this.lily, this.bed)
+      ) {
+        this.#winLevel();
+      } else if (this.escapeTimer <= 0) {
+        this.escapeTimer = 0;
+        this.#loseLevel('Süre doldu! Sahibin seni odada yakaladı.');
+      }
+    }
+
+    this.#updateEffects(dt);
+    this.#syncHud();
+  }
+
+  #handleBark() {
+    const barkX = this.lily.x + this.lily.w / 2 + this.lily.facing * 24;
+    const barkY = this.lily.y + 14;
+    this.barkWaves.push({
+      x: barkX,
+      y: barkY,
+      radius: 10,
+      maxRadius: PHYSICS.barkRadius,
+      life: 0.42,
+      maxLife: 0.42,
+    });
+
+    const lilyCx = this.lily.x + this.lily.w / 2;
+    const lilyCy = this.lily.y + this.lily.h / 2;
+
+    for (const entity of this.entities) {
+      if (entity instanceof RobotVacuum) {
+        const vacCx = entity.x + entity.w / 2;
+        const vacCy = entity.y + entity.h / 2;
+        const dist = Math.hypot(vacCx - lilyCx, vacCy - lilyCy);
+        if (dist <= PHYSICS.barkRadius) {
+          entity.stun(PHYSICS.vacuumStunDuration);
+          this.#spawnSparkles(vacCx, entity.y, 8, '#f4d37e');
+        }
+      } else if (entity instanceof FallingPillow) {
+        const pilCx = entity.x + entity.w / 2;
+        const pilCy = entity.y + entity.h / 2;
+        const dist = Math.hypot(pilCx - lilyCx, pilCy - lilyCy);
+        if (dist <= PHYSICS.barkRadius + 40 && entity.triggerDrop()) {
+          this.#spawnSparkles(pilCx, pilCy, 8, '#8fb8ca');
+        }
+      }
+    }
+  }
+
+  #winLevel() {
+    this.state = GAME_STATES.WON;
+    this.lily.vx = 0;
+    this.lily.vy = 0;
+    this.lily.animState = 'sleep';
+    this.lily.x = this.bed.x + (this.bed.w - this.lily.w) / 2;
+    this.lily.y = this.bed.y + this.bed.h - this.lily.h - 4;
+    this.audio.play('win');
+
+    const fastClear = this.levelTimer <= this.level.parTime;
+    const bonusCollected = Boolean(this.bonus?.collected);
+    const bones = 1 + (fastClear ? 1 : 0) + (bonusCollected ? 1 : 0);
+
+    this.storage.saveLevelResult(this.level.id, bones, this.levelTimer);
+    this.ui.showResult({
+      won: true,
+      bones,
+      time: this.levelTimer,
+      parTime: this.level.parTime,
+      bonusCollected,
+      fastClear,
+      hasNextLevel: this.currentLevelIndex < LEVELS.length - 1,
+    });
+  }
+
+  /**
+   * @param {string} reason
+   */
+  #loseLevel(reason) {
+    this.state = GAME_STATES.CAUGHT;
+    this.audio.play('caught');
+    this.ui.showResult({
+      won: false,
+      reason,
+    });
+  }
+
+  #syncHud() {
+    this.ui.updateHud({
+      state: this.state,
+      levelIndex: this.currentLevelIndex,
+      levelTitle: this.level.title,
+      targetLabel: this.level.target.label,
+      levelTimer: this.levelTimer,
+      parTime: this.level.parTime,
+      escapeTimer: this.escapeTimer,
+      bonusCollected: Boolean(this.bonus?.collected),
+    });
+  }
+
+  #spawnDust(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        kind: 'dust',
+        x: x + (Math.random() - 0.5) * 18,
+        y: y - Math.random() * 4,
+        vx: (Math.random() - 0.5) * 85,
+        vy: -20 - Math.random() * 45,
+        radius: 3 + Math.random() * 3.5,
+        life: 0.35 + Math.random() * 0.2,
+        maxLife: 0.55,
+      });
+    }
+  }
+
+  #spawnSparkles(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 45 + Math.random() * 90;
+      this.particles.push({
+        kind: 'sparkle',
+        color,
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 30,
+        radius: 3 + Math.random() * 2.5,
+        life: 0.45 + Math.random() * 0.2,
+        maxLife: 0.65,
+      });
+    }
+  }
+
+  #updateEffects(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.92;
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.barkWaves.length - 1; i >= 0; i--) {
+      const w = this.barkWaves[i];
+      w.life -= dt;
+      const progress = 1 - Math.max(0, w.life) / w.maxLife;
+      w.radius = 10 + (w.maxRadius - 10) * progress;
+      if (w.life <= 0) {
+        this.barkWaves.splice(i, 1);
+      }
+    }
+  }
+}

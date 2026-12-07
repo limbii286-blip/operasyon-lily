@@ -1,0 +1,73 @@
+/**
+ * Sprite-ready görsel yöneticisi.
+ * İsteğe bağlı PNG dosyaları public/assets/ altında bulunursa yükler;
+ * bulunamazsa null döndürerek prosedürel Canvas illüstrasyonuna düşer.
+ */
+
+export const SPRITE_MANIFEST = {
+  lily_idle: 'assets/sprites/lily_idle.png',
+  lily_run: 'assets/sprites/lily_run.png',
+  lily_jump: 'assets/sprites/lily_jump.png',
+  lily_sleep: 'assets/sprites/lily_sleep.png',
+  pouf: 'assets/sprites/pouf.png',
+  robot_vacuum: 'assets/sprites/robot_vacuum.png',
+  bouncy_couch: 'assets/sprites/bouncy_couch.png',
+  pillow: 'assets/sprites/pillow.png',
+  creaky_floor: 'assets/sprites/creaky_floor.png',
+  grumpy_cat: 'assets/sprites/grumpy_cat.png',
+  bed: 'assets/sprites/bed.png',
+  cookie_plate: 'assets/sprites/cookie_plate.png',
+  treat_jar: 'assets/sprites/treat_jar.png',
+  sock: 'assets/sprites/sock.png',
+  bg_kitchen: 'assets/backgrounds/bg_kitchen.png',
+  bg_living_room: 'assets/backgrounds/bg_living_room.png',
+  bg_bedroom: 'assets/backgrounds/bg_bedroom.png',
+};
+
+export class AssetManager {
+  constructor() {
+    /** @type {Map<string, HTMLImageElement | null>} */
+    this.images = new Map();
+    this.loaded = false;
+  }
+
+  /**
+   * Manifestteki isteğe bağlı görselleri sessizce dener.
+   * Eksik dosyalar hata fırlatmaz; prosedürel çizim kullanılır.
+   */
+  async loadAll() {
+    const entries = Object.entries(SPRITE_MANIFEST);
+    await Promise.all(
+      entries.map(([key, src]) => this.#tryLoadImage(key, src)),
+    );
+    this.loaded = true;
+  }
+
+  /**
+   * @param {string} key
+   * @param {string} src
+   * @returns {Promise<void>}
+   */
+  #tryLoadImage(key, src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        this.images.set(key, img);
+        resolve();
+      };
+      img.onerror = () => {
+        this.images.set(key, null);
+        resolve();
+      };
+      img.src = src;
+    });
+  }
+
+  /**
+   * @param {string} key
+   * @returns {HTMLImageElement | null}
+   */
+  get(key) {
+    return this.images.get(key) ?? null;
+  }
+}
