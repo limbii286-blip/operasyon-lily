@@ -13,9 +13,11 @@ import { COLORS, EKO_COLORS } from './constants.js';
 export function drawEko(ctx, cat, options = {}) {
   const { assets = null, elapsed = 0, showShadow = true } = options;
 
-  const sprite = assets?.get('grumpy_cat');
+  const sprite = cat.awake
+    ? assets?.get('eko_angry') ?? assets?.get('grumpy_cat')
+    : assets?.get('eko_sleep') ?? assets?.get('grumpy_cat');
   if (sprite) {
-    ctx.drawImage(sprite, cat.x, cat.y, cat.w, cat.h);
+    drawEkoSprite(ctx, sprite, cat, { elapsed, showShadow });
     return;
   }
 
@@ -40,6 +42,81 @@ export function drawEko(ctx, cat, options = {}) {
   } else {
     drawEkoAwake(ctx, cat);
   }
+
+  ctx.restore();
+}
+
+function drawEkoSprite(ctx, sprite, cat, { elapsed, showShadow }) {
+  const cx = cat.x + cat.w / 2;
+  const by = cat.y + cat.h;
+  const aspect =
+    sprite.naturalWidth && sprite.naturalHeight
+      ? sprite.naturalWidth / sprite.naturalHeight
+      : 1.3;
+
+  ctx.save();
+  ctx.translate(cx, by);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (showShadow) {
+    ctx.fillStyle = COLORS.shadow;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 25, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (!cat.awake) {
+    const targetH = 38;
+    const targetW = targetH * aspect;
+    const sy = 1 + Math.sin(cat.sleepPhase || 0) * 0.035;
+
+    ctx.save();
+    ctx.scale(1, sy);
+    ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+    ctx.restore();
+
+    ctx.fillStyle = EKO_COLORS.outline;
+    ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
+    ctx.fillText('z..', 16, -34 - ((elapsed * 10) % 10));
+    ctx.restore();
+    return;
+  }
+
+  const isPouncing = cat.attackState === 'pouncing';
+  // eko_angry.png sağa baktığı için sola atlarken yatay çevrilir
+  const facingDir = cat.facing === -1 ? -1 : 1;
+  const jumpY = isPouncing
+    ? 0
+    : -Math.abs(Math.sin((cat.wakeAnim || 0) * Math.PI)) * 12;
+
+  const targetH = 54;
+  const targetW = targetH * aspect;
+
+  ctx.translate(0, jumpY);
+  ctx.scale(facingDir, 1);
+
+  ctx.save();
+  if (isPouncing) {
+    ctx.rotate(0.22);
+    ctx.scale(1.12, 0.94);
+  }
+  ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+  ctx.restore();
+
+  // Kızgın ünlem işareti (her zaman dik okunur)
+  ctx.save();
+  if (facingDir === -1) {
+    ctx.scale(-1, 1);
+  }
+  ctx.fillStyle = COLORS.danger;
+  ctx.strokeStyle = '#fff9ee';
+  ctx.lineWidth = 2.5;
+  ctx.font = 'bold 16px Nunito, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.strokeText('!', 0, -targetH - 4);
+  ctx.fillText('!', 0, -targetH - 4);
+  ctx.restore();
 
   ctx.restore();
 }
