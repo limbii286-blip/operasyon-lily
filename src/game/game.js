@@ -27,6 +27,8 @@ import { Renderer } from './renderer.js';
 import { StorageManager } from './storage.js';
 import { UIManager } from './ui.js';
 
+const OUTFIT_STORAGE_KEY = 'operasyon_lily_outfit';
+
 /**
  * Ana oyun yöneticisi: sabit adımlı güncelleme ve 60 FPS çizim döngüsü.
  */
@@ -43,21 +45,34 @@ export class Game {
     });
     this.renderer = new Renderer(canvas, this.assets);
     this.ui = new UIManager(uiLayer, touchControls, this.input, {
-      onRetry: () => this.loadLevel(this.currentLevelIndex),
+      onPlay: () => this.startLevel(this.currentLevelIndex),
+      onOpenLevelSelect: () => this.showLevelSelect(),
+      onOpenMenu: () => this.showMenu(),
+      onRetry: () => this.startLevel(this.currentLevelIndex),
       onNextLevel: () => this.nextLevel(),
-      onSelectLevel: (idx) => this.loadLevel(idx),
+      onSelectLevel: (idx) => this.startLevel(idx),
       onToggleMute: () => {
         this.audio.unlock();
         const muted = this.audio.toggleMute();
         this.ui.setMuted(muted);
+        if (this.state === GAME_STATES.MENU) {
+          this.showMenu();
+        }
+      },
+      onToggleOutfit: () => {
+        this.toggleOutfit();
+        if (this.state === GAME_STATES.MENU) {
+          this.showMenu();
+        }
       },
     });
 
-    this.state = GAME_STATES.PLAYING;
+    this.state = GAME_STATES.MENU;
     this.worldBounds = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
     this.currentLevelIndex = 0;
     this.level = LEVELS[0];
     this.lily = new Lily(this.level.spawn.x, this.level.spawn.y);
+    this.lily.outfit = this.#loadOutfit();
 
     this.platforms = [];
     this.entities = [];
@@ -86,7 +101,8 @@ export class Game {
     window.addEventListener('resize', this.#onResize);
     this.input.attach();
     this.ui.init(LEVELS.length, this.audio.muted);
-    this.loadLevel(0);
+    this.loadLevel(0, false);
+    this.showMenu();
     await this.assets.loadAll();
 
     this.lastTime = performance.now();
@@ -101,15 +117,59 @@ export class Game {
     this.input.detach();
   }
 
+  showMenu() {
+    this.state = GAME_STATES.MENU;
+    this.ui.hideResult();
+    this.ui.setHudVisible(false);
+    this.ui.setTouchControlsVisible(false);
+    const progress = this.storage.loadProgress();
+    const totalBones = LEVELS.reduce(
+      (sum, lvl) => sum + (progress.levels[lvl.id]?.bones || 0),
+      0,
+    );
+    this.ui.showMenu({
+      totalBones,
+      maxBones: LEVELS.length * 3,
+      muted: this.audio.muted,
+      outfit: this.lily.outfit,
+    });
+  }
+
+  showLevelSelect() {
+    this.state = GAME_STATES.LEVEL_SELECT;
+    this.ui.hideResult();
+    this.ui.setHudVisible(false);
+    this.ui.setTouchControlsVisible(false);
+    this.ui.showLevelSelect({
+      levels: LEVELS,
+      progress: this.storage.loadProgress(),
+    });
+  }
+
+  toggleOutfit() {
+    this.lily.outfit = this.lily.outfit === 'gingham' ? 'natural' : 'gingham';
+    try {
+      localStorage.setItem(OUTFIT_STORAGE_KEY, this.lily.outfit);
+    } catch {
+      // Sessizce yoksay
+    }
+  }
+
+  startLevel(index) {
+    this.ui.hideScreens();
+    this.loadLevel(index, true);
+  }
+
   nextLevel() {
     const nextIdx = (this.currentLevelIndex + 1) % LEVELS.length;
-    this.loadLevel(nextIdx);
+    this.startLevel(nextIdx);
   }
 
   /**
    * @param {number} index
+   * @param {boolean} [startPlaying]
    */
-  loadLevel(index) {
+  loadLevel(index, startPlaying = true) {
     this.currentLevelIndex = index;
     const def = LEVELS[index] || LEVELS[0];
     this.level = def;
@@ -139,8 +199,12 @@ export class Game {
     this.lastTickSec = null;
     this.levelTimer = 0;
     this.escapeTimer = def.escapeTime;
-    this.state = GAME_STATES.PLAYING;
     this.ui.hideResult();
+    if (startPlaying) {
+      this.state = GAME_STATES.PLAYING;
+      this.ui.setHudVisible(true);
+      this.ui.setTouchControlsVisible(true);
+    }
     this.#syncHud();
   }
 
@@ -187,8 +251,20 @@ export class Game {
   #update(dt) {
     this.elapsed += dt;
 
-    if (this.input.state.resetPressed) {
-      this.loadLevel(this.currentLevelIndex);
+    if (
+      this.input.state.resetPressed &&
+      (this.state === GAME_STATES.PLAYING ||
+        this.state === GAME_STATES.ESCAPE ||
+        this.state === GAME_STATES.CAUGHT)
+    ) {
+      this.startLevel(this.currentLevelIndex);
+      return;
+    }
+
+    if (this.state === GAME_STATES.MENU || this.state === GAME_STATES.LEVEL_SELECT) {
+      this.lily.animState = 'idle';
+      this.lily.animTime += dt;
+      this.lily.blinkTimer += dt;
       return;
     }
 
@@ -436,6 +512,7 @@ export class Game {
     const bones = 1 + (fastClear ? 1 : 0) + (bonusCollected ? 1 : 0);
 
     this.storage.saveLevelResult(this.level.id, bones, this.levelTimer);
+    this.ui.setTouchControlsVisible(false);
     this.ui.showResult({
       won: true,
       bones,
@@ -453,10 +530,20 @@ export class Game {
   #loseLevel(reason) {
     this.state = GAME_STATES.CAUGHT;
     this.audio.play('caught');
+    this.ui.setTouchControlsVisible(false);
     this.ui.showResult({
       won: false,
       reason,
     });
+  }
+
+  #loadOutfit() {
+    try {
+      const saved = localStorage.getItem(OUTFIT_STORAGE_KEY);
+      return saved === 'natural' ? 'natural' : 'gingham';
+    } catch {
+      return 'gingham';
+    }
   }
 
   #syncHud() {
