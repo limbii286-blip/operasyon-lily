@@ -13,6 +13,7 @@ import {
   BouncyCouch,
   CreakyFloor,
   CrumbleShelf,
+  DadFeeder,
   FallingPillow,
   FrontDoor,
   Gate,
@@ -567,7 +568,30 @@ export class Game {
         platforms: solidPlatforms,
         lily: this.lily,
         lilyInBed: inBed,
+        sudeActive: this.state === GAME_STATES.ESCAPE || this.sudeInvestigating,
       });
+      if (entity instanceof DadFeeder) {
+        if (entity.justDroppedSnack && entity.droppedSnack) {
+          this.audio.play('switch');
+          this.#spawnSparkles(
+            entity.droppedSnack.x + entity.droppedSnack.w / 2,
+            entity.droppedSnack.y + entity.droppedSnack.h / 2,
+            8,
+            '#f4d37e',
+          );
+        }
+        if (entity.droppedSnack && rectsOverlap(this.lily, entity.droppedSnack)) {
+          entity.droppedSnack = null;
+          this.lily.zoomiesTimer = 2.6;
+          this.audio.play('pickup');
+          this.#spawnSparkles(
+            this.lily.x + this.lily.w / 2,
+            this.lily.y + this.lily.h / 2,
+            12,
+            '#f2a7b3',
+          );
+        }
+      }
       if (entity instanceof Pouf && entity.justLanded) {
         this.audio.play('pillowDrop');
         this.#spawnDust(entity.x + entity.w / 2, entity.y + entity.h, 8);
@@ -643,6 +667,11 @@ export class Game {
     if (this.bonus && !this.bonus.collected && rectsOverlap(this.lily, this.bonus)) {
       this.bonus.collected = true;
       this.audio.play('pickup');
+      for (const entity of this.entities) {
+        if (entity instanceof DadFeeder) {
+          entity.feedingMoment = 0.85;
+        }
+      }
       this.#spawnSparkles(
         this.bonus.x + this.bonus.w / 2,
         this.bonus.y + this.bonus.h / 2,
@@ -673,6 +702,11 @@ export class Game {
         this.escapeTimer = this.level.escapeTime;
       }
       this.audio.play('pickup');
+      for (const entity of this.entities) {
+        if (entity instanceof DadFeeder) {
+          entity.feedingMoment = 0.85;
+        }
+      }
       this.#spawnSparkles(
         this.target.x + this.target.w / 2,
         this.target.y + this.target.h / 2,

@@ -1,4 +1,5 @@
 import { COLORS, GAME_STATES, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { drawDadAtTable } from './dadModel.js';
 import {
   drawBox25D,
   drawContactShadow,
@@ -80,6 +81,13 @@ export class Renderer {
     for (const entity of entities) {
       if (entity.type === 'front_door') {
         this.#drawFrontDoor(ctx, entity, elapsed, vpX);
+      } else if (entity.type === 'dad_feeder') {
+        drawDadAtTable(ctx, entity, {
+          assets: this.assets,
+          elapsed,
+          lilyOutfit: state.lily?.outfit || 'gingham',
+          vpX,
+        });
       }
     }
 
@@ -88,7 +96,7 @@ export class Renderer {
     }
 
     for (const entity of entities) {
-      if (entity.type === 'front_door') continue;
+      if (entity.type === 'front_door' || entity.type === 'dad_feeder') continue;
       this.#drawEntity(ctx, entity, elapsed, vpX, platforms, entities);
     }
 
@@ -107,7 +115,16 @@ export class Renderer {
       state.sudeCaughtHold &&
       Boolean(state.lily);
 
-    if (state.lily && !sudeHoldingLily) {
+    const dadFeedingNearLily =
+      Boolean(state.lily) &&
+      entities.some(
+        (e) =>
+          e.type === 'dad_feeder' &&
+          e.feedingMoment > 0 &&
+          Math.abs(state.lily.x + state.lily.w / 2 - (e.x + e.w / 2)) < 140,
+      );
+
+    if (state.lily && !sudeHoldingLily && !dadFeedingNearLily) {
       const shadowY = findSurfaceBelow(
         state.lily.x,
         state.lily.w,
@@ -1697,6 +1714,75 @@ export class Renderer {
       ctx.fillStyle = COLORS.warmYellow;
       ctx.beginPath();
       ctx.arc(cx, cy - 19, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (loot.kind === 'cheese') {
+      // Kaşar peyniri dilimi
+      ctx.fillStyle = '#f6cf65';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 15, cy + 8);
+      ctx.lineTo(cx + 15, cy + 8);
+      ctx.lineTo(cx + 10, cy - 10);
+      ctx.lineTo(cx - 12, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d9a441';
+      ctx.beginPath();
+      ctx.arc(cx - 4, cy + 2, 2.5, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (loot.kind === 'borek') {
+      // Çıtır kol böreği / su böreği
+      ctx.fillStyle = '#e5a95c';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      this.#roundRect(ctx, cx - 16, cy - 7, 32, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#b97732';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 3);
+      ctx.quadraticCurveTo(cx, cy + 3, cx + 10, cy - 3);
+      ctx.stroke();
+    } else if (loot.kind === 'meatball') {
+      // Anne köftesi tabağı
+      ctx.fillStyle = COLORS.cream;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 7, 18, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const [mx, my] of [[cx - 6, cy + 2], [cx + 6, cy + 3], [cx, cy - 3]]) {
+        ctx.fillStyle = '#8b4d32';
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 6.5, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (loot.kind === 'pizza') {
+      // Dilim pizza
+      ctx.fillStyle = '#f4cb68';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 13, cy - 11);
+      ctx.lineTo(cx + 13, cy - 11);
+      ctx.lineTo(cx, cy + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d98a4e';
+      this.#roundRect(ctx, cx - 14, cy - 14, 28, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c84b3c';
+      ctx.beginPath();
+      ctx.arc(cx - 3, cy - 2, 2.6, 0, Math.PI * 2);
+      ctx.arc(cx + 4, cy + 2, 2.4, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // Altın kemik ödülü (bone_treat)

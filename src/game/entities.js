@@ -494,6 +494,74 @@ export class Bed extends BaseEntity {
   }
 }
 
+export class DadFeeder extends BaseEntity {
+  constructor(x, y, w = 150, h = 122, props = {}) {
+    super('dad_feeder', x, y, w, h, {
+      sneakInterval: props.sneakInterval ?? 5.2,
+      snackDuration: props.snackDuration ?? 5.5,
+      snackKind: props.snackKind ?? 'cheese',
+      timer: props.firstDelay ?? 2.2,
+      mood: 'idle', // idle | sneak | innocent
+      sneakTimer: 0,
+      feedingMoment: 0,
+      droppedSnack: null,
+      justDroppedSnack: false,
+      ...props,
+    });
+  }
+
+  update(dt, context = {}) {
+    this.justDroppedSnack = false;
+
+    if (this.feedingMoment > 0) {
+      this.feedingMoment = Math.max(0, this.feedingMoment - dt);
+      this.mood = 'sneak';
+      this.droppedSnack = null;
+      return;
+    }
+
+    if (context.sudeActive) {
+      this.mood = 'innocent';
+      this.droppedSnack = null;
+      return;
+    }
+
+    if (this.sneakTimer > 0) {
+      this.sneakTimer = Math.max(0, this.sneakTimer - dt);
+      if (this.sneakTimer === 0) {
+        this.mood = 'idle';
+      }
+    } else {
+      this.mood = 'idle';
+    }
+
+    if (this.droppedSnack) {
+      this.droppedSnack.timer -= dt;
+      if (this.droppedSnack.timer <= 0) {
+        this.droppedSnack = null;
+      }
+      return;
+    }
+
+    this.timer -= dt;
+    if (this.timer <= 0) {
+      this.mood = 'sneak';
+      this.sneakTimer = 2.2;
+      this.droppedSnack = {
+        x: this.x - 32,
+        y: 440,
+        w: 26,
+        h: 24,
+        kind: this.snackKind,
+        timer: this.snackDuration,
+        bobPhase: 0,
+      };
+      this.justDroppedSnack = true;
+      this.timer = this.sneakInterval;
+    }
+  }
+}
+
 export class FrontDoor extends BaseEntity {
   constructor(x, y, w = 68, h = 122, props = {}) {
     super('front_door', x, y, w, h, {
@@ -598,6 +666,8 @@ export function createEntityFromDef(def) {
       return new CrumbleShelf(def.x, def.y, def.w, def.h, def);
     case 'front_door':
       return new FrontDoor(def.x, def.y, def.w ?? 68, def.h ?? 122, def);
+    case 'dad_feeder':
+      return new DadFeeder(def.x, def.y, def.w ?? 150, def.h ?? 122, def);
     default:
       return new BaseEntity(def.type, def.x, def.y, def.w, def.h, def);
   }

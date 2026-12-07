@@ -40,6 +40,7 @@ export class Lily {
     this.barkCooldown = 0;
     this.barkTimer = 0;
     this.knockbackTimer = 0;
+    this.zoomiesTimer = 0;
     this.justJumped = false;
     this.justLanded = false;
     this.justBarked = false;
@@ -77,6 +78,9 @@ export class Lily {
     }
     if (this.knockbackTimer > 0) {
       this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
+    }
+    if (this.zoomiesTimer > 0) {
+      this.zoomiesTimer = Math.max(0, this.zoomiesTimer - dt);
     }
 
     // Havlama tetikleme
@@ -119,7 +123,9 @@ export class Lily {
       }
     }
 
-    const maxSpeed = this.isPushing ? PHYSICS.pushSpeed : PHYSICS.moveSpeed;
+    const baseMove =
+      this.zoomiesTimer > 0 ? PHYSICS.moveSpeed * 1.32 : PHYSICS.moveSpeed;
+    const maxSpeed = this.isPushing ? PHYSICS.pushSpeed : baseMove;
     if (moveDir !== 0) {
       this.facing = moveDir;
       const pull = this.isPushing ? externalPullVx * 0.45 : externalPullVx;
