@@ -1,4 +1,5 @@
 import { COLORS, GAME_STATES, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { drawEko } from './ekoModel.js';
 import { drawLily } from './lilyModel.js';
 import { drawSude } from './sudeModel.js';
 
@@ -733,114 +734,7 @@ export class Renderer {
     }
 
     if (entity.type === 'grumpy_cat') {
-      const sprite = this.assets.get('grumpy_cat');
-      if (sprite) {
-        ctx.drawImage(sprite, entity.x, entity.y, entity.w, entity.h);
-        return;
-      }
-
-      ctx.save();
-      const cx = entity.x + entity.w / 2;
-      const by = entity.y + entity.h;
-      const breath = entity.awake ? 0 : Math.sin(entity.sleepPhase || 0) * 1.4;
-
-      ctx.translate(cx, by);
-      ctx.strokeStyle = COLORS.outline;
-      ctx.lineWidth = 2.5;
-
-      if (!entity.awake) {
-        // Uyuyan huysuz kedi (kıvrılmış turuncu-tekir)
-        ctx.fillStyle = '#e09a5b';
-        ctx.beginPath();
-        ctx.ellipse(0, -12, 22, 12 + breath * 0.4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Baş
-        ctx.beginPath();
-        ctx.arc(-11, -15, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Kedi kulakları
-        ctx.beginPath();
-        ctx.moveTo(-18, -22);
-        ctx.lineTo(-16, -31);
-        ctx.lineTo(-10, -24);
-        ctx.moveTo(-10, -24);
-        ctx.lineTo(-5, -31);
-        ctx.lineTo(-3, -21);
-        ctx.fill();
-        ctx.stroke();
-
-        // Kapalı huysuz gözler
-        ctx.beginPath();
-        ctx.moveTo(-16, -15);
-        ctx.lineTo(-12, -14);
-        ctx.moveTo(-9, -14);
-        ctx.lineTo(-5, -15);
-        ctx.stroke();
-
-        // Zzz
-        ctx.fillStyle = COLORS.outline;
-        ctx.font = 'bold 11px Nunito, system-ui, sans-serif';
-        ctx.fillText('z..', 14, -22 - ((elapsed * 10) % 10));
-
-        // İsim etiketi: Eko
-        ctx.fillStyle = 'rgba(74, 53, 37, 0.72)';
-        ctx.font = 'bold 10px Nunito, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Eko', 0, 12);
-      } else {
-        // Uyanmış kızgın kedi!
-        const jumpY = -Math.abs(Math.sin(entity.wakeAnim * Math.PI)) * 12;
-        ctx.translate(0, jumpY);
-
-        ctx.fillStyle = '#e09a5b';
-        ctx.beginPath();
-        ctx.ellipse(0, -18, 18, 15, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(-10, -25, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Dik kulaklar
-        ctx.beginPath();
-        ctx.moveTo(-18, -32);
-        ctx.lineTo(-17, -42);
-        ctx.lineTo(-10, -35);
-        ctx.moveTo(-9, -35);
-        ctx.lineTo(-3, -42);
-        ctx.lineTo(-1, -31);
-        ctx.fill();
-        ctx.stroke();
-
-        // Kızgın gözler
-        ctx.fillStyle = COLORS.warmYellow;
-        ctx.beginPath();
-        ctx.arc(-14, -26, 3, 0, Math.PI * 2);
-        ctx.arc(-6, -26, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = COLORS.outline;
-        ctx.beginPath();
-        ctx.arc(-14, -26, 1.3, 0, Math.PI * 2);
-        ctx.arc(-6, -26, 1.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // "MİYAV!" balonu
-        ctx.fillStyle = '#fff9ee';
-        this.#roundRect(ctx, -6, -54, 48, 18, 7);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = COLORS.danger;
-        ctx.font = 'bold 10px Nunito, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('MİYAV!', 18, -42);
-      }
-      ctx.restore();
+      drawEko(ctx, entity, { assets: this.assets, elapsed });
       return;
     }
 

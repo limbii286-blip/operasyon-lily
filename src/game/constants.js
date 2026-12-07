@@ -60,6 +60,18 @@ export const SUDE_COLORS = {
   slipper: '#f2a7b3',
 };
 
+export const EKO_COLORS = {
+  outline: '#4a3525',
+  tabbyBase: '#6f5d4b',
+  tabbyDark: '#342b24',
+  tabbyWarm: '#9a7852',
+  white: '#f8f5ef',
+  earInner: '#d9a49c',
+  eyeGreen: '#a8c65c',
+  pupil: '#1f1a16',
+  nose: '#a85c4c',
+};
+
 export const PHYSICS = {
   gravity: 1550,
   maxFallSpeed: 820,
