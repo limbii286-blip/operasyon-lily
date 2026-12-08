@@ -32,6 +32,8 @@ export const SPRITE_MANIFEST = {
   erkan_walk: 'assets/sprites/erkan_walk.png',
   erkan_walk_sheet: 'assets/sprites/erkan_walk_sheet.png',
   erkan_angry: 'assets/sprites/erkan_angry.png',
+  erkan_catch_gingham_sheet: 'assets/sprites/erkan_catch_gingham_sheet.png',
+  erkan_catch_natural_sheet: 'assets/sprites/erkan_catch_natural_sheet.png',
   seyhan_idle: 'assets/sprites/seyhan_idle.png',
   seyhan_walk: 'assets/sprites/seyhan_walk.png',
   seyhan_walk_sheet: 'assets/sprites/seyhan_walk_sheet.png',

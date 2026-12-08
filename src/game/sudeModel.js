@@ -33,6 +33,9 @@ const CHARACTER_SPRITES = {
     walk_sheet: 'erkan_walk_sheet',
     walkNativeFacing: 1,
     caught: 'erkan_angry',
+    catch_sheet_gingham: 'erkan_catch_gingham_sheet',
+    catch_sheet_natural: 'erkan_catch_natural_sheet',
+    catchSheetNativeFacing: 1,
   },
   seyhan: {
     idle: 'seyhan_idle',
