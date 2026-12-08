@@ -27,11 +27,18 @@ export class InputManager {
     this.touchCleanups = [];
   }
 
+  #preventZoom = (e) => {
+    e.preventDefault();
+  };
+
   attach() {
     if (this.attached) return;
     window.addEventListener('keydown', this.#onKeyDown);
     window.addEventListener('keyup', this.#onKeyUp);
     window.addEventListener('blur', this.#onBlur);
+    document.addEventListener('gesturestart', this.#preventZoom, { passive: false });
+    document.addEventListener('gesturechange', this.#preventZoom, { passive: false });
+    document.addEventListener('gestureend', this.#preventZoom, { passive: false });
     this.attached = true;
   }
 
@@ -40,6 +47,9 @@ export class InputManager {
     window.removeEventListener('keydown', this.#onKeyDown);
     window.removeEventListener('keyup', this.#onKeyUp);
     window.removeEventListener('blur', this.#onBlur);
+    document.removeEventListener('gesturestart', this.#preventZoom);
+    document.removeEventListener('gesturechange', this.#preventZoom);
+    document.removeEventListener('gestureend', this.#preventZoom);
     for (const cleanup of this.touchCleanups) {
       cleanup();
     }
@@ -80,6 +90,7 @@ export class InputManager {
     };
 
     const releasePointer = (e) => {
+      e.preventDefault?.();
       const entry = this.activePointers.get(e.pointerId);
       if (!entry) return;
       this.activePointers.delete(e.pointerId);
@@ -93,16 +104,28 @@ export class InputManager {
       this.#rebuildTouchActions();
     };
 
+    const preventNativeTouchZoom = (e) => {
+      e.preventDefault();
+    };
+
     element.addEventListener('pointerdown', onPointerDown);
     element.addEventListener('pointerup', releasePointer);
     element.addEventListener('pointercancel', releasePointer);
     element.addEventListener('lostpointercapture', releasePointer);
+    element.addEventListener('touchstart', preventNativeTouchZoom, { passive: false });
+    element.addEventListener('touchmove', preventNativeTouchZoom, { passive: false });
+    element.addEventListener('touchend', preventNativeTouchZoom, { passive: false });
+    element.addEventListener('dblclick', preventNativeTouchZoom);
 
     this.touchCleanups.push(() => {
       element.removeEventListener('pointerdown', onPointerDown);
       element.removeEventListener('pointerup', releasePointer);
       element.removeEventListener('pointercancel', releasePointer);
       element.removeEventListener('lostpointercapture', releasePointer);
+      element.removeEventListener('touchstart', preventNativeTouchZoom);
+      element.removeEventListener('touchmove', preventNativeTouchZoom);
+      element.removeEventListener('touchend', preventNativeTouchZoom);
+      element.removeEventListener('dblclick', preventNativeTouchZoom);
     });
   }
 

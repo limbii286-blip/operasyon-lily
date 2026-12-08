@@ -436,6 +436,9 @@ export class UIManager {
     `;
 
     this.touchControls.addEventListener('contextmenu', (e) => e.preventDefault());
+    const preventTouchZoom = (e) => e.preventDefault();
+    this.touchControls.addEventListener('touchstart', preventTouchZoom, { passive: false });
+    this.touchControls.addEventListener('touchmove', preventTouchZoom, { passive: false });
 
     const buttons = this.touchControls.querySelectorAll('[data-action]');
     for (const btn of buttons) {
