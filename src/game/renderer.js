@@ -1273,32 +1273,132 @@ export class Renderer {
         return;
       }
 
-      drawBox25D(ctx, {
-        x: px,
-        y: entity.y,
-        w: entity.w,
-        h: entity.h,
-        depth: 12,
-        vpX,
-        topColor: '#d4e9f2',
-        frontColor: COLORS.softBlueLight,
-        frontBottomColor: '#9bc0d1',
-        sideColor: '#7da3b5',
-        outline: COLORS.outline,
-        lineWidth: 2.6,
-        radius: 10,
-      });
+      const w = entity.w;
+      const h = entity.h;
+      const py = entity.y;
+      const cx = px + w / 2;
+      const cy = py + h / 2;
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(74, 53, 37, 0.28)';
-      ctx.lineWidth = 1.8;
-      this.#roundRect(ctx, px + 6, entity.y + 5, entity.w - 12, entity.h - 10, 7);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Alt yan kalınlık (2.5D dolgunluk gölgesi)
+      ctx.fillStyle = '#d7be9b';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(px + 4, py + h - 4);
+      ctx.quadraticCurveTo(cx, py + h + 6, px + w - 4, py + h - 4);
+      ctx.lineTo(px + w - 2, py + h - 9);
+      ctx.quadraticCurveTo(cx, py + h, px + 2, py + h - 9);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = COLORS.terracotta;
-      ctx.beginPath();
-      ctx.arc(px + entity.w / 2, entity.y + entity.h / 2, 3.2, 0, Math.PI * 2);
+      // Organik kabarık yastık gövdesi (köşeleri hafif dışa taşan, ortası dolgun siluet)
+      const pillowGrad = ctx.createLinearGradient(px, py - 4, px, py + h);
+      pillowGrad.addColorStop(0, '#fffdf8');
+      pillowGrad.addColorStop(0.55, '#f6e7cf');
+      pillowGrad.addColorStop(1, '#e5cba8');
+
+      const tracePillow = (inset = 0) => {
+        const x0 = px + inset;
+        const y0 = py + inset * 0.7;
+        const x1 = px + w - inset;
+        const y1 = py + h - inset * 0.7;
+        const mx = (x0 + x1) / 2;
+        const my = (y0 + y1) / 2;
+        const bulgeY = Math.max(4, (y1 - y0) * 0.24);
+        const bulgeX = Math.max(3, (x1 - x0) * 0.08);
+
+        ctx.beginPath();
+        ctx.moveTo(x0 + 3, y0 + 2);
+        ctx.quadraticCurveTo(mx, y0 - bulgeY, x1 - 3, y0 + 2);
+        ctx.quadraticCurveTo(x1 + bulgeX, my, x1 - 3, y1 - 2);
+        ctx.quadraticCurveTo(mx, y1 + bulgeY * 0.72, x0 + 3, y1 - 2);
+        ctx.quadraticCurveTo(x0 - bulgeX, my, x0 + 3, y0 + 2);
+        ctx.closePath();
+      };
+
+      ctx.fillStyle = pillowGrad;
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 2.6;
+      tracePillow(0);
       ctx.fill();
+      ctx.stroke();
+
+      // Orta pastel mavi kumaş şeridi (klipsli)
+      ctx.save();
+      tracePillow(1.5);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(154, 194, 224, 0.42)';
+      ctx.fillRect(px - 6, cy - h * 0.16, w + 12, h * 0.32);
+      ctx.strokeStyle = 'rgba(74, 53, 37, 0.25)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(px - 6, cy - h * 0.16);
+      ctx.lineTo(px + w + 6, cy - h * 0.16);
+      ctx.moveTo(px - 6, cy + h * 0.16);
+      ctx.lineTo(px + w + 6, cy + h * 0.16);
+      ctx.stroke();
+      ctx.restore();
+
+      // Üst yumuşak kumaş parlaması & kesikli dikiş biyeleri
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px + 12, py + 5);
+      ctx.quadraticCurveTo(cx, py - 2, px + w - 12, py + 5);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(116, 82, 54, 0.35)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 3]);
+      tracePillow(5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Köşe kırışıklık çizgileri & 4 minik püskül/ponpon
+      const corners = [
+        [px + 3, py + 2, 1, 1],
+        [px + w - 3, py + 2, -1, 1],
+        [px + w - 3, py + h - 2, -1, -1],
+        [px + 3, py + h - 2, 1, -1],
+      ];
+      for (const [kx, ky, dx, dy] of corners) {
+        ctx.strokeStyle = 'rgba(74, 53, 37, 0.38)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(kx + dx * 3, ky + dy * 2);
+        ctx.quadraticCurveTo(kx + dx * 8, ky + dy * 6, kx + dx * 12, ky + dy * 7);
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.terracotta;
+        ctx.strokeStyle = COLORS.outline;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Orta düğme çukuru ve kumaş katı
+      ctx.fillStyle = 'rgba(74, 53, 37, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 1.5, 5.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e07b54';
+      ctx.strokeStyle = COLORS.outline;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.restore();
       return;
     }
