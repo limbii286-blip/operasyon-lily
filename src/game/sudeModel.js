@@ -12,6 +12,9 @@ const CHARACTER_SPRITES = {
     crouch_natural: 'sude_caught_crouch_natural',
     hold_gingham: 'sude_caught_hold',
     hold_natural: 'sude_caught_hold_natural',
+    catch_sheet_gingham: 'sude_catch_gingham_sheet',
+    catch_sheet_natural: 'sude_catch_natural_sheet',
+    catchSheetNativeFacing: 1,
   },
   selinay: {
     idle: 'selinay_idle',
@@ -46,6 +49,8 @@ const CHARACTER_SPRITES = {
 
 export function hasCatcherHoldSprite(assets, character = 'sude', outfit = 'gingham') {
   const cfg = CHARACTER_SPRITES[character] || CHARACTER_SPRITES.sude;
+  const sheetKey = outfit === 'natural' ? cfg.catch_sheet_natural : cfg.catch_sheet_gingham;
+  if (sheetKey && assets?.get(sheetKey)) return true;
   const key = outfit === 'natural' ? cfg.hold_natural : cfg.hold_gingham;
   return Boolean(key && assets?.get(key));
 }
@@ -89,6 +94,12 @@ export function drawSude(ctx, sude, options = {}) {
       ? (assets?.get(holdKey) ?? null)
       : null;
 
+  const catchSheetKey = isNatural ? cfg.catch_sheet_natural : cfg.catch_sheet_gingham;
+  const catchSheet =
+    mood === 'caught' && sude.caughtHold && catchSheetKey
+      ? (assets?.get(catchSheetKey) ?? null)
+      : null;
+
   const spriteKey =
     mood === 'caught' || mood === 'peek'
       ? cfg.caught
@@ -97,8 +108,8 @@ export function drawSude(ctx, sude, options = {}) {
         : cfg.idle;
   const sprite = holdSprite ?? assets?.get(spriteKey) ?? idleSprite;
   const walkSheet = assets?.get(cfg.walk_sheet) ?? null;
-  if (sprite) {
-    drawSudeSprite(ctx, sprite, sude, {
+  if (sprite || catchSheet) {
+    drawSudeSprite(ctx, sprite || catchSheet, sude, {
       mood,
       facing,
       t,
@@ -106,6 +117,8 @@ export function drawSude(ctx, sude, options = {}) {
       character,
       idleSprite,
       walkSheet,
+      catchSheet,
+      catchSheetNativeFacing: cfg.catchSheetNativeFacing ?? 1,
       walkNativeFacing: cfg.walkNativeFacing ?? 1,
       isHoldPose: Boolean(holdSprite),
       isCrouchPose: isCrouchStage,
@@ -156,6 +169,8 @@ function drawSudeSprite(
     character = 'sude',
     idleSprite = null,
     walkSheet = null,
+    catchSheet = null,
+    catchSheetNativeFacing = 1,
     walkNativeFacing = 1,
     isHoldPose = false,
     isCrouchPose = false,
@@ -242,6 +257,41 @@ function drawSudeSprite(
     ctx.translate(0, -14);
     drawSpeechBubble(ctx, mood, facing, t, sude.urgent, character);
     ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  if (catchSheet && catchSheet.naturalWidth >= 4) {
+    const ce = sude.caughtElapsed ?? 2.8;
+    const frameIdx = ce < 0.55 ? 0 : ce < 1.1 ? 1 : ce < 1.65 ? 2 : 3;
+    const srcW = catchSheet.naturalWidth / 4;
+    const srcH = catchSheet.naturalHeight || 480;
+    const sheetTargetH = 128 * (480 / 452);
+    const sheetFootOffset = sheetTargetH * (8 / 480);
+    const targetW = sheetTargetH * (srcW / srcH);
+    const tilt = frameIdx === 3 ? Math.sin(t * 4) * 0.012 : 0;
+
+    ctx.save();
+    ctx.translate(sude.x, sude.y);
+    ctx.scale(facing * renderScale, renderScale);
+
+    ctx.save();
+    ctx.scale(catchSheetNativeFacing, 1);
+    ctx.rotate(tilt);
+    ctx.drawImage(
+      catchSheet,
+      frameIdx * srcW,
+      0,
+      srcW,
+      srcH,
+      -targetW / 2,
+      -sheetTargetH + sheetFootOffset,
+      targetW,
+      sheetTargetH,
+    );
+    ctx.restore();
+
+    drawSpeechBubble(ctx, mood, facing, t, sude.urgent, character);
     ctx.restore();
     return;
   }

@@ -23,6 +23,8 @@ export const SPRITE_MANIFEST = {
   sude_caught_hold_natural: 'assets/sprites/sude_caught_hold_natural.png',
   sude_caught_crouch: 'assets/sprites/sude_caught_crouch.png',
   sude_caught_crouch_natural: 'assets/sprites/sude_caught_crouch_natural.png',
+  sude_catch_gingham_sheet: 'assets/sprites/sude_catch_gingham_sheet.png',
+  sude_catch_natural_sheet: 'assets/sprites/sude_catch_natural_sheet.png',
   dad_idle: 'assets/sprites/dad_idle.png',
   dad_bend: 'assets/sprites/dad_bend.png',
   dad_table_gingham: 'assets/sprites/dad_table_gingham.png',
