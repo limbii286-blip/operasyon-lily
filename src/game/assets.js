@@ -52,6 +52,8 @@ export const SPRITE_MANIFEST = {
   selinay_crouch_natural: 'assets/sprites/selinay_crouch_natural.png',
   selinay_hold_gingham: 'assets/sprites/selinay_hold_gingham.png',
   selinay_hold_natural: 'assets/sprites/selinay_hold_natural.png',
+  selinay_catch_gingham_sheet: 'assets/sprites/selinay_catch_gingham_sheet.png',
+  selinay_catch_natural_sheet: 'assets/sprites/selinay_catch_natural_sheet.png',
   eko_sleep: 'assets/sprites/eko_sleep.png',
   eko_angry: 'assets/sprites/eko_angry.png',
 };

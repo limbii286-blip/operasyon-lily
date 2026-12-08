@@ -26,6 +26,9 @@ const CHARACTER_SPRITES = {
     crouch_natural: 'selinay_crouch_natural',
     hold_gingham: 'selinay_hold_gingham',
     hold_natural: 'selinay_hold_natural',
+    catch_sheet_gingham: 'selinay_catch_gingham_sheet',
+    catch_sheet_natural: 'selinay_catch_natural_sheet',
+    catchSheetNativeFacing: 1,
   },
   erkan: {
     idle: 'dad_idle',
