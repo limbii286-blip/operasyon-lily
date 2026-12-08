@@ -75,6 +75,8 @@ export class UIManager {
           <img
             src="${menuLogoUrl}"
             alt=""
+            width="960"
+            height="635"
             class="menu-logo-img"
           />
         </div>
@@ -114,6 +116,21 @@ export class UIManager {
     this.screenEl.querySelector('[data-menu-outfit]')?.addEventListener('click', () => {
       this.callbacks.onToggleOutfit?.();
     });
+  }
+
+  updateMenuToggles({ muted, outfit }) {
+    if (!this.screenEl) return;
+    const muteBtn = this.screenEl.querySelector('[data-menu-mute]');
+    if (muteBtn) {
+      muteBtn.innerHTML = `${svgIcon(muted ? 'soundOff' : 'soundOn')}<span>${muted ? 'Ses Kapalı' : 'Ses Açık'}</span>`;
+    }
+    const outfitBtn = this.screenEl.querySelector('[data-menu-outfit]');
+    if (outfitBtn) {
+      outfitBtn.innerHTML =
+        outfit === 'gingham'
+          ? `${svgIcon('dress')}<span>Pötikare</span>`
+          : `${svgIcon('paw')}<span>Doğal</span>`;
+    }
   }
 
   showLevelSelect({ levels, progress, unlocked = [] }) {

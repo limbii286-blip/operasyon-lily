@@ -64,13 +64,13 @@ export class Game {
         const muted = this.audio.toggleMute();
         this.ui.setMuted(muted);
         if (this.state === GAME_STATES.MENU) {
-          this.showMenu();
+          this.ui.updateMenuToggles({ muted, outfit: this.lily.outfit });
         }
       },
       onToggleOutfit: () => {
         this.toggleOutfit();
         if (this.state === GAME_STATES.MENU) {
-          this.showMenu();
+          this.ui.updateMenuToggles({ muted: this.audio.muted, outfit: this.lily.outfit });
         }
       },
     });
