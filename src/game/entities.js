@@ -734,8 +734,21 @@ export function createEntityFromDef(def) {
       return new TimedSwitch(def.x, def.y, def.w, def.h, def);
     case 'crumble_shelf':
       return new CrumbleShelf(def.x, def.y, def.w, def.h, def);
-    case 'front_door':
-      return new FrontDoor(def.x, def.y, def.w ?? 68, def.h ?? 122, def);
+    case 'front_door': {
+      const doorW = 78;
+      const doorH = 166;
+      const origW = def.w ?? 68;
+      const centerX = def.x + origW / 2;
+      const clampedX = Math.max(8, Math.min(952 - doorW, Math.round(centerX - doorW / 2)));
+      const doorY = 466 - doorH;
+      return new FrontDoor(clampedX, doorY, doorW, doorH, {
+        ...def,
+        x: clampedX,
+        y: doorY,
+        w: doorW,
+        h: doorH,
+      });
+    }
     case 'dad_feeder':
       return new DadFeeder(def.x, def.y, def.w ?? 150, def.h ?? 122, def);
     case 'seyhan_guard':

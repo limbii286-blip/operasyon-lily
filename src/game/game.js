@@ -330,11 +330,21 @@ export class Game {
     this.rafId = requestAnimationFrame(this.#loop);
   };
 
+  #isPortraitBlocked() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
+  }
+
   /**
    * @param {number} dt
    */
   #update(dt) {
     this.elapsed += dt;
+    if (this.#isPortraitBlocked()) {
+      return;
+    }
 
     if (
       this.input.state.resetPressed &&

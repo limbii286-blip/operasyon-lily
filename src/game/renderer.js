@@ -924,11 +924,14 @@ export class Renderer {
     ctx.stroke();
 
     // Üst & alt kapı göbek panelleri
+    const topPanelH = Math.round(dh * 0.28);
+    const botPanelY = dy + Math.round(dh * 0.44);
+    const botPanelH = Math.round(dh * 0.34);
     ctx.strokeStyle = 'rgba(74, 53, 37, 0.35)';
     ctx.lineWidth = 2;
-    this.#roundRect(ctx, dx + 11, dy + 12, dw - 22, 34, 3);
+    this.#roundRect(ctx, dx + 12, dy + 14, dw - 24, topPanelH, 3);
     ctx.stroke();
-    this.#roundRect(ctx, dx + 11, dy + 54, dw - 22, 38, 3);
+    this.#roundRect(ctx, dx + 12, botPanelY, dw - 24, botPanelH, 3);
     ctx.stroke();
 
     // Pirinç kapı dürbünü & kapı kolu
@@ -936,18 +939,18 @@ export class Renderer {
     ctx.strokeStyle = COLORS.outline;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(dx + dw / 2, dy + 28, 3.2, 0, Math.PI * 2);
+    ctx.arc(dx + dw / 2, dy + Math.round(dh * 0.22), 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(dx + dw - 13, dy + 58, 4.2, 0, Math.PI * 2);
+    ctx.arc(dx + dw - 14, dy + Math.round(dh * 0.48), 4.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Kapı zili düğmesi (sağ kasada)
     const bellX = dx + dw + 7;
-    const bellY = dy + 48;
+    const bellY = dy + Math.round(dh * 0.44);
     ctx.fillStyle = door.ringing ? COLORS.warmYellow : COLORS.cream;
     ctx.strokeStyle = COLORS.outline;
     ctx.lineWidth = 1.8;

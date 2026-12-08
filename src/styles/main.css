@@ -206,21 +206,22 @@ button {
   }
 }
 
-/* --- Multi-touch Sanal Butonlar --- */
+/* --- Multi-touch Ergonomik Sanal Butonlar --- */
 .touch-group {
   position: absolute;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
   display: flex;
   align-items: flex-end;
-  gap: 12px;
+  gap: 14px;
 }
 
 .touch-group-left {
-  left: max(16px, env(safe-area-inset-left));
+  left: max(20px, calc(env(safe-area-inset-left) + 12px));
 }
 
 .touch-group-right {
-  right: max(16px, env(safe-area-inset-right));
+  right: max(20px, calc(env(safe-area-inset-right) + 12px));
+  gap: 10px;
 }
 
 .touch-btn {
@@ -230,35 +231,112 @@ button {
   border-radius: 50%;
   border: 3px solid var(--outline);
   color: var(--outline);
-  font-family: inherit;
-  font-weight: 800;
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
   font-size: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 0 var(--outline), 0 8px 16px var(--shadow);
+  box-shadow:
+    0 4px 0 var(--outline),
+    0 8px 16px var(--shadow),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
   cursor: pointer;
   touch-action: none;
+  opacity: 0.88;
   transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.08s ease;
 }
 
+.touch-svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.touch-svg-jump {
+  width: 30px;
+  height: 30px;
+}
+
 .touch-btn-dir {
-  background: rgba(253, 246, 236, 0.9);
+  width: 68px;
+  height: 62px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffcf6 0%, #fae7c8 100%);
 }
 
 .touch-btn-bark {
   width: 60px;
   height: 60px;
-  font-size: 14px;
-  letter-spacing: 0.4px;
-  background: rgba(217, 115, 82, 0.92);
-  color: var(--cream);
+  margin-bottom: 24px;
+  margin-right: 4px;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  background: linear-gradient(180deg, #ffd980 0%, #eb8f52 100%);
+  color: var(--outline);
 }
 
 .touch-btn-jump {
-  width: 72px;
-  height: 72px;
-  background: rgba(143, 184, 202, 0.92);
+  width: 76px;
+  height: 76px;
+  background: linear-gradient(180deg, #d7ecfa 0%, #96c2de 100%);
+}
+
+/* --- Mobilde Dikey Ekran Uyarısı --- */
+#rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #fffaf0 0%, #f3dfbf 100%);
+}
+
+.rotate-card {
+  width: min(340px, 88vw);
+  padding: 26px 22px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffcf6 0%, #fcecd2 100%);
+  border: 4px solid var(--outline);
+  box-shadow: 0 8px 0 var(--outline), 0 18px 34px rgba(74, 53, 37, 0.22);
+  text-align: center;
+}
+
+.rotate-phone-svg {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 10px;
+  display: block;
+  animation: rotatePhoneHint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 20% {
+    transform: rotate(0deg);
+  }
+  55%, 80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.rotate-title {
+  margin: 0 0 8px;
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-size: 24px;
+  color: var(--outline);
+}
+
+.rotate-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--wood-dark);
 }
 
 .touch-btn.is-pressed {
@@ -800,16 +878,16 @@ button {
   }
 }
 
-/* Dikey Mobil: Oyun alanı üst HUD ve alt dokunmatik butonlar arasında sıfır çakışmayla oturur */
-@media (orientation: portrait) and (max-width: 760px) {
-  #canvas-wrap {
-    padding-top: max(58px, calc(env(safe-area-inset-top) + 48px));
-    padding-bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px));
+/* Dikey Mobil: Oyun yerine "Telefonunu Yana Çevir" uyarısı göster */
+@media (orientation: portrait) and (pointer: coarse),
+       (orientation: portrait) and (hover: none) and (max-width: 920px) {
+  #rotate-overlay {
+    display: flex;
   }
 }
 
-/* Yatay Mobil: Tam ekran oyun alanı + kompakt tek satır HUD + yarı saydam parmak butonları */
-@media (max-height: 500px) {
+/* Yatay Mobil: Tam ekran oyun alanı + kompakt tek satır HUD + ergonomik başparmak butonları */
+@media (orientation: landscape) and (max-height: 560px), (max-height: 500px) {
   .menu-card {
     padding: 14px 16px;
   }
@@ -851,25 +929,38 @@ button {
   }
 
   .touch-group {
-    bottom: max(10px, env(safe-area-inset-bottom));
-    gap: 10px;
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 6px));
+    gap: 12px;
   }
 
-  .touch-btn {
-    width: 54px;
-    height: 54px;
-    font-size: 17px;
-    opacity: 0.74;
+  .touch-group-left {
+    left: max(18px, calc(env(safe-area-inset-left) + 10px));
+  }
+
+  .touch-group-right {
+    right: max(18px, calc(env(safe-area-inset-right) + 10px));
+    gap: 8px;
+  }
+
+  .touch-btn-dir {
+    width: 64px;
+    height: 58px;
+    border-radius: 18px;
+    opacity: 0.86;
   }
 
   .touch-btn-bark {
-    width: 48px;
-    height: 48px;
-    font-size: 12px;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 20px;
+    margin-right: 2px;
+    font-size: 14px;
+    opacity: 0.86;
   }
 
   .touch-btn-jump {
-    width: 60px;
-    height: 60px;
+    width: 72px;
+    height: 72px;
+    opacity: 0.86;
   }
 }

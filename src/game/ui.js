@@ -14,6 +14,9 @@ const UI_ICONS = {
   circle: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#f3e3cc" stroke="#4a3525" stroke-width="1.8" opacity="0.65"/></svg>`,
   arrowLeft: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 5l-5 5 5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   arrowRight: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 5l5 5-5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  touchLeft: `<svg class="touch-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M17.5 6.5L9.5 14l8 7.5" stroke="#4a3525" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  touchRight: `<svg class="touch-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M10.5 6.5L18.5 14l-8 7.5" stroke="#4a3525" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  touchJump: `<svg class="touch-svg touch-svg-jump" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M6.5 17.5L14 9l7.5 8.5" stroke="#4a3525" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 10v10" stroke="#4a3525" stroke-width="3.4" stroke-linecap="round"/></svg>`,
   lock: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4" y="9" width="12" height="8.5" rx="2.5" fill="#e6d3b8" stroke="#4a3525" stroke-width="1.8"/><path d="M6.8 9V6.8a3.2 3.2 0 1 1 6.4 0V9" stroke="#4a3525" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="13.2" r="1.2" fill="#4a3525"/></svg>`,
 };
 
@@ -214,34 +217,41 @@ export class UIManager {
     const catcher = info.catcherName || 'Sude';
     const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
 
+    let nextText = '';
+    let nextDanger = false;
+
     if (info.state === GAME_STATES.ESCAPE) {
-      this.statusTextEl.textContent = `${catcher} geliyor! ${Math.max(0, info.escapeTimer).toFixed(1)}s`;
-      this.statusPillEl.classList.add('is-danger');
+      nextText = `${catcher} geliyor! ${Math.max(0, info.escapeTimer).toFixed(1)}s`;
+      nextDanger = true;
     } else if (info.sudeInvestigating) {
       if (info.sudeReturning) {
-        this.statusTextEl.textContent = `${catcher} geri dönüyor • ${rem}s`;
-        this.statusPillEl.classList.toggle('is-danger', rem <= 10);
+        nextText = `${catcher} geri dönüyor • ${rem}s`;
+        nextDanger = rem <= 10;
       } else {
-        this.statusTextEl.textContent =
+        nextText =
           info.sudeArrivalReason === 'time'
             ? `${catcher} eve geldi! ${rem}s`
             : `${catcher} 'Lily noldu?' • ${rem}s`;
-        this.statusPillEl.classList.add('is-danger');
+        nextDanger = true;
       }
     } else if (info.doorVisitorName) {
       if (info.doorVisitorState === 'chasing') {
-        this.statusTextEl.textContent = `${info.doorVisitorName} kovalıyor! • ${rem}s`;
-        this.statusPillEl.classList.add('is-danger');
+        nextText = `${info.doorVisitorName} kovalıyor! • ${rem}s`;
+        nextDanger = true;
       } else {
-        this.statusTextEl.textContent = `${info.doorVisitorName} kapıya bakıyor • ${rem}s`;
-        this.statusPillEl.classList.toggle('is-danger', rem <= 10);
+        nextText = `${info.doorVisitorName} kapıya bakıyor • ${rem}s`;
+        nextDanger = rem <= 10;
       }
     } else {
-      this.statusTextEl.textContent = `Bölüm ${info.levelIndex + 1} • ${rem}s`;
-      this.statusPillEl.classList.toggle('is-danger', rem <= 10);
+      nextText = `Bölüm ${info.levelIndex + 1} • ${rem}s`;
+      nextDanger = rem <= 10;
     }
 
-    this.bonusEl.classList.toggle('is-collected', info.bonusCollected);
+    if (this.statusTextEl.textContent !== nextText) {
+      this.statusTextEl.textContent = nextText;
+    }
+    this.statusPillEl.classList.toggle('is-danger', nextDanger);
+    this.bonusEl.classList.toggle('is-collected', Boolean(info.bonusCollected));
   }
 
   showResult(result) {
@@ -401,13 +411,13 @@ export class UIManager {
           class="touch-btn touch-btn-dir"
           data-action="left"
           aria-label="Sola Git"
-        >◀</button>
+        >${svgIcon('touchLeft')}</button>
         <button
           type="button"
           class="touch-btn touch-btn-dir"
           data-action="right"
           aria-label="Sağa Git"
-        >▶</button>
+        >${svgIcon('touchRight')}</button>
       </div>
       <div class="touch-group touch-group-right">
         <button
@@ -421,7 +431,7 @@ export class UIManager {
           class="touch-btn touch-btn-jump"
           data-action="jump"
           aria-label="Zıpla"
-        >▲</button>
+        >${svgIcon('touchJump')}</button>
       </div>
     `;
 
