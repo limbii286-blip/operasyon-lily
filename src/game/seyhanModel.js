@@ -15,14 +15,39 @@ export function drawSeyhan(ctx, seyhan, options = {}) {
   const by = seyhan.y + seyhan.h;
   const facing = seyhan.facing === 1 ? 1 : -1;
 
-  // İzleme aşamasında yer seviyesinde sıcak kehribar görüş konisi
+  const startX = cx + facing * 14;
+  const endX = cx + facing * seyhan.visionRange;
+  const eyeY = by - 96;
+
+  // Uyarı aşaması: arkasını dönmeden hemen önce tarayacağı alanı hafifçe göster
+  if (seyhan.state === 'warning') {
+    const pulse = 0.12 + 0.08 * Math.sin(elapsed * 14);
+    ctx.save();
+    ctx.fillStyle = `rgba(244, 211, 126, ${pulse.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(startX, eyeY);
+    ctx.lineTo(endX, by - 98);
+    ctx.lineTo(endX, by);
+    ctx.lineTo(startX, by);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(224, 152, 58, 0.5)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(startX, eyeY);
+    ctx.lineTo(endX, by - 98);
+    ctx.lineTo(endX, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // İzleme aşamasında yer seviyesinde sıcak kehribar-kırmızı görüş konisi
   if (seyhan.state === 'watching') {
-    const startX = cx + facing * 14;
-    const endX = cx + facing * seyhan.visionRange;
-    const eyeY = by - 96;
     const coneGrad = ctx.createLinearGradient(startX, eyeY, endX, by);
-    coneGrad.addColorStop(0, 'rgba(235, 148, 117, 0.34)');
-    coneGrad.addColorStop(1, 'rgba(244, 211, 126, 0.08)');
+    coneGrad.addColorStop(0, 'rgba(235, 148, 117, 0.36)');
+    coneGrad.addColorStop(1, 'rgba(244, 211, 126, 0.1)');
 
     ctx.save();
     ctx.fillStyle = coneGrad;
@@ -34,13 +59,18 @@ export function drawSeyhan(ctx, seyhan, options = {}) {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(217, 83, 79, 0.45)';
+    // Zemin üzerinde belirgin görüş alanı şeridi
+    const zoneMinX = Math.min(startX, endX);
+    const zoneW = Math.abs(endX - startX);
+    ctx.fillStyle = 'rgba(217, 83, 79, 0.22)';
+    ctx.fillRect(zoneMinX, by - 5, zoneW, 5);
+
+    ctx.strokeStyle = 'rgba(217, 83, 79, 0.55)';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 5]);
     ctx.beginPath();
     ctx.moveTo(startX, eyeY);
     ctx.lineTo(endX, by - 98);
-    ctx.moveTo(endX, by - 98);
     ctx.lineTo(endX, by);
     ctx.stroke();
     ctx.restore();
@@ -48,10 +78,11 @@ export function drawSeyhan(ctx, seyhan, options = {}) {
 
   drawContactShadow(ctx, cx, by + 1, 26, 6, 0);
 
-  const sprite =
-    seyhan.state === 'watching'
-      ? (assets?.get('seyhan_angry') ?? assets?.get('seyhan_idle'))
-      : (assets?.get('seyhan_idle') ?? assets?.get('seyhan_angry'));
+  const isBackTurned = seyhan.state === 'cooking' || seyhan.state === 'warning';
+  const backSprite = assets?.get('seyhan_back');
+  const sprite = isBackTurned
+    ? (backSprite ?? assets?.get('seyhan_idle') ?? assets?.get('seyhan_angry'))
+    : (assets?.get('seyhan_angry') ?? assets?.get('seyhan_idle'));
 
   if (sprite) {
     const targetH = 128;
@@ -61,10 +92,13 @@ export function drawSeyhan(ctx, seyhan, options = {}) {
         : 0.46;
     const targetW = targetH * aspect;
     const breath = seyhan.state === 'watching' ? 0 : Math.sin(elapsed * 2.5) * 1.1;
+    // seyhan_back sağa (+1) dönük çizilmiştir; arkası dönükken gözetlediği yönün tersine (-facing) bakar.
+    // seyhan_idle / seyhan_angry ise gözetlediği yöne (facing) bakar.
+    const drawFacing = isBackTurned ? -facing : facing;
 
     ctx.save();
     ctx.translate(cx, by + breath);
-    ctx.scale(facing, 1); // seyhan_idle ve seyhan_angry sağa (+1) bakar
+    ctx.scale(drawFacing, 1);
     ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
     ctx.restore();
   }

@@ -52,7 +52,40 @@ export function drawDadAtTable(ctx, dad, options = {}) {
     }
   }
 
-  // 2. Normal oynanış: solda 2.5D yemek masası, sağda baba
+  // 2. Normal oynanış: Erkan masada oturarak bekler (sprite varsa doğrudan oturma illüstrasyonu)
+  const isSneak = dad.mood === 'sneak';
+  const isInnocent = dad.mood === 'innocent';
+  const idleTableSprite = assets?.get('dad_table_idle');
+  if (idleTableSprite) {
+    const targetH = 148;
+    const aspect =
+      idleTableSprite.naturalWidth && idleTableSprite.naturalHeight
+        ? idleTableSprite.naturalWidth / idleTableSprite.naturalHeight
+        : 1.05;
+    const targetW = targetH * aspect;
+    const bob = isSneak
+      ? Math.sin(elapsed * 4.5) * 1.4
+      : Math.sin(elapsed * 2.2) * 0.9;
+
+    drawContactShadow(ctx, cx, floorY + 1, targetW * 0.44, 7.5, 0);
+    ctx.save();
+    ctx.translate(cx, floorY + bob);
+    ctx.drawImage(idleTableSprite, -targetW / 2, -targetH, targetW, targetH);
+    ctx.restore();
+
+    if (isSneak) {
+      drawDadBubble(ctx, 'Şşşt, Sude görmesin!', cx + 24, floorY - 156, elapsed, false);
+    } else if (isInnocent) {
+      drawDadBubble(ctx, '♪ Ben vermedim!', cx + 24, floorY - 156, elapsed, true);
+    }
+
+    if (dad.droppedSnack) {
+      drawDroppedSnack(ctx, dad.droppedSnack, elapsed);
+    }
+    return;
+  }
+
+  // Fallback: prosedürel masa + ayakta sprite
   const tableX = dad.x;
   const tableW = 68;
   drawContactShadow(ctx, tableX + tableW / 2, floorY + 1, 34, 6, 0);
@@ -105,8 +138,6 @@ export function drawDadAtTable(ctx, dad, options = {}) {
   const dadX = dad.x + dad.w - 36;
   drawContactShadow(ctx, dadX, floorY + 1, 26, 6, 0);
 
-  const isSneak = dad.mood === 'sneak';
-  const isInnocent = dad.mood === 'innocent';
   const dadSprite = isSneak
     ? (assets?.get('dad_bend') ?? assets?.get('dad_idle'))
     : assets?.get('dad_idle');
