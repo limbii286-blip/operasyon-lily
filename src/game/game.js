@@ -656,6 +656,7 @@ export class Game {
         }
         if (entity.droppedSnack && rectsOverlap(this.lily, entity.droppedSnack)) {
           entity.droppedSnack = null;
+          entity.feedingMoment = 0.9;
           this.lily.zoomiesTimer = 2.6;
           this.audio.play('pickup');
           this.#spawnSparkles(
@@ -664,6 +665,12 @@ export class Game {
             12,
             '#f2a7b3',
           );
+        } else if (
+          entity.feedingMoment > 0 &&
+          (Math.abs(this.lily.x + this.lily.w / 2 - (entity.x + entity.w / 2)) > 135 ||
+            this.lily.y + this.lily.h < 410)
+        ) {
+          entity.feedingMoment = 0;
         }
       }
       if (entity instanceof Pouf && entity.justLanded) {
@@ -741,11 +748,6 @@ export class Game {
     if (this.bonus && !this.bonus.collected && rectsOverlap(this.lily, this.bonus)) {
       this.bonus.collected = true;
       this.audio.play('pickup');
-      for (const entity of this.entities) {
-        if (entity instanceof DadFeeder) {
-          entity.feedingMoment = 0.85;
-        }
-      }
       this.#spawnSparkles(
         this.bonus.x + this.bonus.w / 2,
         this.bonus.y + this.bonus.h / 2,
@@ -801,11 +803,6 @@ export class Game {
         }
       }
       this.audio.play('pickup');
-      for (const entity of this.entities) {
-        if (entity instanceof DadFeeder) {
-          entity.feedingMoment = 0.85;
-        }
-      }
       this.#spawnSparkles(
         this.target.x + this.target.w / 2,
         this.target.y + this.target.h / 2,

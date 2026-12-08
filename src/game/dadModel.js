@@ -26,7 +26,7 @@ export function drawDadAtTable(ctx, dad, options = {}) {
     const tableSprite =
       assets?.get(tableKey) ?? assets?.get('dad_table_gingham');
     if (tableSprite) {
-      const targetH = 148;
+      const targetH = 116;
       const aspect =
         tableSprite.naturalWidth && tableSprite.naturalHeight
           ? tableSprite.naturalWidth / tableSprite.naturalHeight
@@ -43,10 +43,10 @@ export function drawDadAtTable(ctx, dad, options = {}) {
       ctx.font = 'bold 14px Nunito, system-ui, sans-serif';
       ctx.textAlign = 'center';
       const rise = (elapsed * 22) % 18;
-      ctx.fillText('♥', -12, -112 - rise);
-      ctx.fillText('♥', 6, -124 - rise * 0.7);
+      ctx.fillText('♥', -10, -88 - rise);
+      ctx.fillText('♥', 6, -98 - rise * 0.7);
 
-      drawDadBubble(ctx, 'Afiyet olsun minik! ♥', 24, -158, elapsed, false);
+      drawDadBubble(ctx, 'Afiyet olsun minik! ♥', 18, -124, elapsed, false);
       ctx.restore();
       return;
     }
@@ -57,7 +57,7 @@ export function drawDadAtTable(ctx, dad, options = {}) {
   const isInnocent = dad.mood === 'innocent';
   const idleTableSprite = assets?.get('dad_table_idle');
   if (idleTableSprite) {
-    const targetH = 148;
+    const targetH = 116;
     const aspect =
       idleTableSprite.naturalWidth && idleTableSprite.naturalHeight
         ? idleTableSprite.naturalWidth / idleTableSprite.naturalHeight
@@ -74,9 +74,9 @@ export function drawDadAtTable(ctx, dad, options = {}) {
     ctx.restore();
 
     if (isSneak) {
-      drawDadBubble(ctx, 'Şşşt, Sude görmesin!', cx + 24, floorY - 156, elapsed, false);
+      drawDadBubble(ctx, 'Şşşt, Sude görmesin!', cx + 18, floorY - 124, elapsed, false);
     } else if (isInnocent) {
-      drawDadBubble(ctx, '♪ Ben vermedim!', cx + 24, floorY - 156, elapsed, true);
+      drawDadBubble(ctx, '♪ Ben vermedim!', cx + 18, floorY - 124, elapsed, true);
     }
 
     if (dad.droppedSnack) {

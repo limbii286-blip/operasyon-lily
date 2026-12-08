@@ -118,12 +118,7 @@ export class Renderer {
 
     const dadFeedingNearLily =
       Boolean(state.lily) &&
-      entities.some(
-        (e) =>
-          e.type === 'dad_feeder' &&
-          e.feedingMoment > 0 &&
-          Math.abs(state.lily.x + state.lily.w / 2 - (e.x + e.w / 2)) < 140,
-      );
+      entities.some((e) => e.type === 'dad_feeder' && e.feedingMoment > 0);
 
     if (state.lily && !sudeHoldingLily && !dadFeedingNearLily) {
       const shadowY = findSurfaceBelow(
