@@ -1191,8 +1191,12 @@ export class Game {
       remainingTime: Math.max(0, this.maxLevelTime - this.levelTimer),
       parTime: this.level.parTime,
       escapeTimer: this.escapeTimer,
+      catcherName: this.#catcherDisplayName(),
       sudeInvestigating: this.sudeInvestigating,
+      sudeReturning: this.sudeReturning,
       sudeArrivalReason: this.sudeArrivalReason,
+      doorVisitorName: this.doorVisitor ? this.#catcherDisplayName(this.doorVisitor.character) : null,
+      doorVisitorState: this.doorVisitor?.state || null,
       bonusCollected: Boolean(this.bonus?.collected),
     });
   }

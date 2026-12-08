@@ -220,19 +220,32 @@ export class UIManager {
 
   updateHud(info) {
     if (!this.statusPillEl || !this.statusTextEl || !this.bonusEl) return;
+    const catcher = info.catcherName || 'Sude';
+    const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
 
     if (info.state === GAME_STATES.ESCAPE) {
-      this.statusTextEl.textContent = `Sude geliyor! ${Math.max(0, info.escapeTimer).toFixed(1)}s`;
+      this.statusTextEl.textContent = `${catcher} geliyor! ${Math.max(0, info.escapeTimer).toFixed(1)}s`;
       this.statusPillEl.classList.add('is-danger');
     } else if (info.sudeInvestigating) {
-      const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
-      this.statusTextEl.textContent =
-        info.sudeArrivalReason === 'time'
-          ? `Sude eve geldi! ${rem}s`
-          : `Sude 'Lily noldu?' • ${rem}s`;
-      this.statusPillEl.classList.add('is-danger');
+      if (info.sudeReturning) {
+        this.statusTextEl.textContent = `${catcher} geri dönüyor • ${rem}s`;
+        this.statusPillEl.classList.toggle('is-danger', rem <= 10);
+      } else {
+        this.statusTextEl.textContent =
+          info.sudeArrivalReason === 'time'
+            ? `${catcher} eve geldi! ${rem}s`
+            : `${catcher} 'Lily noldu?' • ${rem}s`;
+        this.statusPillEl.classList.add('is-danger');
+      }
+    } else if (info.doorVisitorName) {
+      if (info.doorVisitorState === 'chasing') {
+        this.statusTextEl.textContent = `${info.doorVisitorName} kovalıyor! • ${rem}s`;
+        this.statusPillEl.classList.add('is-danger');
+      } else {
+        this.statusTextEl.textContent = `${info.doorVisitorName} kapıya bakıyor • ${rem}s`;
+        this.statusPillEl.classList.toggle('is-danger', rem <= 10);
+      }
     } else {
-      const rem = Math.ceil(Math.max(0, info.remainingTime ?? 0));
       this.statusTextEl.textContent = `Bölüm ${info.levelIndex + 1} • ${rem}s`;
       this.statusPillEl.classList.toggle('is-danger', rem <= 10);
     }
