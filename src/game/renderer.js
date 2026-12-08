@@ -2133,7 +2133,7 @@ export class Renderer {
         },
         { assets: this.assets, renderScale: 1.15 },
       );
-    } else if (state.state === GAME_STATES.CAUGHT && state.lily) {
+    } else if (state.state === GAME_STATES.CAUGHT && state.lily && state.sudeCaughtHold) {
       const sudeX = Math.min(
         WORLD_WIDTH - 48,
         Math.max(100, state.sudeX ?? state.lily.x + 60),
