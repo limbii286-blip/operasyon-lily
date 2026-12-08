@@ -110,6 +110,9 @@ export class Game {
     this.sudeReturning = false;
     this.sudeArrivalReason = null;
     this.doorVisitor = null;
+    this.escapeChaseFromDoor = false;
+    this.sudeFacing = -1;
+    this.sudeWaitingUnderLily = false;
     this.pendingLoseReason = '';
 
     this.elapsed = 0;
@@ -260,6 +263,9 @@ export class Game {
     this.sudeReturning = false;
     this.sudeArrivalReason = null;
     this.doorVisitor = null;
+    this.escapeChaseFromDoor = false;
+    this.sudeFacing = -1;
+    this.sudeWaitingUnderLily = false;
     this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
@@ -300,6 +306,8 @@ export class Game {
       escapeTimer: this.escapeTimer,
       escapeDuration: this.level.escapeTime,
       sudeX: this.sudeX,
+      sudeFacing: this.sudeFacing,
+      sudeWaitingUnderLily: this.sudeWaitingUnderLily,
       sudeInvestigating: this.sudeInvestigating,
       sudeReturning: this.sudeReturning,
       sudeArrivalReason: this.sudeArrivalReason,
@@ -749,19 +757,31 @@ export class Game {
     ) {
       this.target.collected = true;
       this.state = GAME_STATES.ESCAPE;
-      this.doorVisitor = null;
-      if (this.sudeInvestigating) {
-        const startX = WORLD_WIDTH + 34;
-        const endX = this.bed.x + this.bed.w + 48;
-        const remRatio = Math.max(
-          0.15,
-          Math.min(1, (this.sudeX - endX) / (startX - endX)),
-        );
-        this.escapeTimer = this.level.escapeTime * remRatio;
-        this.sudeInvestigating = false;
-        this.sudeReturning = false;
-      } else {
+      if (this.doorVisitor) {
+        this.activeCatcher = this.doorVisitor.character;
+        this.sudeX = this.doorVisitor.x;
+        this.sudeFacing = this.lily.x + this.lily.w / 2 < this.sudeX ? -1 : 1;
+        this.escapeChaseFromDoor = true;
+        this.sudeWaitingUnderLily = false;
+        this.doorVisitor = null;
         this.escapeTimer = this.level.escapeTime;
+      } else {
+        this.escapeChaseFromDoor = false;
+        this.sudeFacing = -1;
+        this.sudeWaitingUnderLily = false;
+        if (this.sudeInvestigating) {
+          const startX = WORLD_WIDTH + 34;
+          const endX = this.bed.x + this.bed.w + 48;
+          const remRatio = Math.max(
+            0.15,
+            Math.min(1, (this.sudeX - endX) / (startX - endX)),
+          );
+          this.escapeTimer = this.level.escapeTime * remRatio;
+          this.sudeInvestigating = false;
+          this.sudeReturning = false;
+        } else {
+          this.escapeTimer = this.level.escapeTime;
+        }
       }
       this.audio.play('pickup');
       for (const entity of this.entities) {
@@ -842,13 +862,28 @@ export class Game {
     // Kaçış geri sayımı, yakalayıcının gerçek zamanlı yaklaşması ve yakalama kontrolü
     if (this.state === GAME_STATES.ESCAPE) {
       this.escapeTimer -= dt;
-      const progress = Math.min(
-        1,
-        Math.max(0, 1 - this.escapeTimer / this.level.escapeTime),
-      );
-      const startX = WORLD_WIDTH + 34;
-      const endX = this.bed.x + this.bed.w + 48;
-      this.sudeX = startX + (endX - startX) * progress;
+      const lilyCenterX = this.lily.x + this.lily.w / 2;
+
+      if (this.escapeChaseFromDoor) {
+        const dx = lilyCenterX - this.sudeX;
+        if (Math.abs(dx) > 10) {
+          this.sudeFacing = Math.sign(dx);
+          this.sudeX += Math.sign(dx) * Math.min(Math.abs(dx), 128 * dt);
+          this.sudeWaitingUnderLily = false;
+        } else {
+          this.sudeWaitingUnderLily = true;
+        }
+      } else {
+        const progress = Math.min(
+          1,
+          Math.max(0, 1 - this.escapeTimer / this.level.escapeTime),
+        );
+        const startX = WORLD_WIDTH + 34;
+        const endX = this.bed.x + this.bed.w + 48;
+        this.sudeX = startX + (endX - startX) * progress;
+        this.sudeFacing = -1;
+        this.sudeWaitingUnderLily = false;
+      }
 
       if (this.escapeTimer > 0 && this.escapeTimer <= 4.0) {
         const sec = Math.ceil(this.escapeTimer);
@@ -858,7 +893,6 @@ export class Game {
         }
       }
 
-      const lilyCenterX = this.lily.x + this.lily.w / 2;
       const sudeCaughtLily =
         !inBed &&
         Math.abs(lilyCenterX - this.sudeX) < 34 &&

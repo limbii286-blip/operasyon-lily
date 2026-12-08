@@ -2087,8 +2087,8 @@ export class Renderer {
         {
           x: sudeX,
           y: floorY,
-          facing: -1,
-          mood: 'walk',
+          facing: state.sudeFacing ?? -1,
+          mood: state.sudeWaitingUnderLily ? 'peek' : 'walk',
           character,
           urgent: (state.escapeTimer ?? 10) <= 3.5,
           animTime: elapsed,
