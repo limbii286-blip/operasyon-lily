@@ -40,6 +40,8 @@ export const SPRITE_MANIFEST = {
   seyhan_crouch_natural: 'assets/sprites/seyhan_crouch_natural.png',
   seyhan_hold_gingham: 'assets/sprites/seyhan_hold_gingham.png',
   seyhan_hold_natural: 'assets/sprites/seyhan_hold_natural.png',
+  seyhan_catch_gingham_sheet: 'assets/sprites/seyhan_catch_gingham_sheet.png',
+  seyhan_catch_natural_sheet: 'assets/sprites/seyhan_catch_natural_sheet.png',
   selinay_idle: 'assets/sprites/selinay_idle.png',
   selinay_walk: 'assets/sprites/selinay_walk.png',
   selinay_walk_sheet: 'assets/sprites/selinay_walk_sheet.png',

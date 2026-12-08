@@ -44,6 +44,9 @@ const CHARACTER_SPRITES = {
     crouch_natural: 'seyhan_crouch_natural',
     hold_gingham: 'seyhan_hold_gingham',
     hold_natural: 'seyhan_hold_natural',
+    catch_sheet_gingham: 'seyhan_catch_gingham_sheet',
+    catch_sheet_natural: 'seyhan_catch_natural_sheet',
+    catchSheetNativeFacing: 1,
   },
 };
 
