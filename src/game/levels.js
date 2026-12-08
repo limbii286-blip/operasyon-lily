@@ -122,7 +122,7 @@ export const LEVELS = [
       { x: 725, y: 238, w: 140, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 500, y: 344, w: 68, h: 122, firstDelay: 3.8, interval: 8.6, ringDuration: 3.8, pullStrength: 205 },
+      { type: 'front_door', x: 508, y: 344, w: 68, h: 122, firstDelay: 3.8, interval: 8.6, ringDuration: 3.8, pullStrength: 205 },
       { type: 'creaky_floor', x: 185, y: 458, w: 68, h: 10 },
       { type: 'creaky_floor', x: 335, y: 458, w: 68, h: 10 },
       { type: 'grumpy_cat', x: 284, y: 219, w: 56, h: 36 },
@@ -577,7 +577,7 @@ export const LEVELS = [
       { x: 785, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 7.8, ringDuration: 4.1, pullStrength: 216 },
+      { type: 'front_door', x: 868, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 7.8, ringDuration: 4.1, pullStrength: 216 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       { type: 'pouf', x: 295, y: 190, w: 58, h: 50 },
       { type: 'creaky_floor', x: 245, y: 458, w: 56, h: 10 },
@@ -675,7 +675,7 @@ export const LEVELS = [
         endY: 320,
         w: 105,
         h: 18,
-        speed: 105,
+        speed: 0.72,
       },
     ],
   },
@@ -816,7 +816,7 @@ export const LEVELS = [
         endY: 280,
         w: 100,
         h: 18,
-        speed: 95,
+        speed: 0.7,
       },
     ],
   },
@@ -939,7 +939,7 @@ export const LEVELS = [
         endY: 350,
         w: 105,
         h: 18,
-        speed: 105,
+        speed: 0.72,
       },
       {
         type: 'moving_platform',
@@ -949,7 +949,7 @@ export const LEVELS = [
         endY: 275,
         w: 105,
         h: 18,
-        speed: 110,
+        speed: 0.78,
       },
       {
         type: 'gate',
@@ -995,7 +995,7 @@ export const LEVELS = [
       { x: 790, y: 230, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
+      { type: 'front_door', x: 862, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       { type: 'pouf', x: 235, y: 185, w: 58, h: 50 },
       { type: 'creaky_floor', x: 260, y: 458, w: 58, h: 10 },
@@ -1131,7 +1131,7 @@ export const LEVELS = [
         endY: 295,
         w: 105,
         h: 18,
-        speed: 105,
+        speed: 0.72,
       },
     ],
   },
@@ -1170,7 +1170,7 @@ export const LEVELS = [
       { x: 755, y: 275, w: 115, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.0, ringDuration: 4.1, pullStrength: 218 },
+      { type: 'front_door', x: 278, y: 344, w: 68, h: 122, firstDelay: 3.5, interval: 8.0, ringDuration: 4.1, pullStrength: 218 },
       { type: 'dad_feeder', x: 745, y: 344, w: 150, h: 122, snackKind: 'meatball', firstDelay: 2.0, sneakInterval: 5.0 },
       { type: 'bouncy_couch', x: 155, y: 418, w: 105, h: 48 },
       { type: 'pouf', x: 225, y: 190, w: 58, h: 50 },
@@ -1250,7 +1250,7 @@ export const LEVELS = [
         endY: 270,
         w: 105,
         h: 18,
-        speed: 105,
+        speed: 0.74,
       },
       {
         type: 'timed_switch',
@@ -1398,7 +1398,7 @@ export const LEVELS = [
       { x: 745, y: 225, w: 185, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 165, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 7.8, ringDuration: 4.1, pullStrength: 220 },
+      { type: 'front_door', x: 146, y: 344, w: 68, h: 122, firstDelay: 3.4, interval: 7.8, ringDuration: 4.1, pullStrength: 220 },
       { type: 'pouf', x: 235, y: 416, w: 58, h: 50 },
       {
         type: 'robot_vacuum',
@@ -1466,20 +1466,20 @@ export const LEVELS = [
       { x: 780, y: 245, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.2, pullStrength: 222 },
-      { type: 'bouncy_couch', x: 165, y: 418, w: 105, h: 48 },
+      { type: 'front_door', x: 145, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.6, ringDuration: 4.2, pullStrength: 222 },
+      { type: 'bouncy_couch', x: 245, y: 418, w: 105, h: 48 },
       { type: 'grumpy_cat', x: 380, y: 430, w: 56, h: 36 },
       { type: 'seyhan_guard', x: 590, y: 340, w: 58, h: 126, visionRange: 215, firstDelay: 2.5 },
       { type: 'dad_feeder', x: 745, y: 344, w: 150, h: 122, snackKind: 'pizza', firstDelay: 2.0, sneakInterval: 5.0 },
       {
         type: 'moving_platform',
-        startX: 275,
+        startX: 285,
         startY: 270,
-        endX: 520,
+        endX: 540,
         endY: 270,
-        w: 105,
+        w: 110,
         h: 18,
-        speed: 105,
+        speed: 0.72,
       },
       {
         type: 'timed_switch',
@@ -1488,7 +1488,7 @@ export const LEVELS = [
         w: 44,
         h: 14,
         linkId: 'seyhan-feast-gate',
-        duration: 6.5,
+        duration: 7.5,
       },
       {
         type: 'gate',
@@ -1534,7 +1534,7 @@ export const LEVELS = [
       { x: 765, y: 225, w: 165, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
+      { type: 'front_door', x: 862, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.2, pullStrength: 222 },
       { type: 'bouncy_couch', x: 145, y: 418, w: 96, h: 48 },
       {
         type: 'timed_switch',
@@ -1553,7 +1553,7 @@ export const LEVELS = [
         endY: 325,
         w: 105,
         h: 18,
-        speed: 105,
+        speed: 0.7,
       },
       {
         type: 'moving_platform',
@@ -1563,7 +1563,7 @@ export const LEVELS = [
         endY: 260,
         w: 105,
         h: 18,
-        speed: 112,
+        speed: 0.76,
       },
       {
         type: 'gate',
@@ -1664,10 +1664,11 @@ export const LEVELS = [
     platforms: [
       { x: 0, y: 466, w: 960, h: 74, kind: 'floor' },
       { x: 135, y: 220, w: 115, h: 18, oneWay: true, kind: 'shelf' },
+      { x: 468, y: 265, w: 100, h: 18, oneWay: true, kind: 'shelf' },
       { x: 760, y: 220, w: 170, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 848, y: 344, w: 68, h: 122, firstDelay: 3.0, interval: 7.2, ringDuration: 4.3, pullStrength: 224 },
+      { type: 'front_door', x: 520, y: 344, w: 68, h: 122, firstDelay: 3.0, interval: 7.2, ringDuration: 4.3, pullStrength: 215 },
       { type: 'bouncy_couch', x: 160, y: 418, w: 105, h: 48 },
       {
         type: 'robot_vacuum',
@@ -1675,13 +1676,12 @@ export const LEVELS = [
         y: 444,
         w: 62,
         h: 22,
-        minX: 280,
-        maxX: 820,
-        speed: 135,
+        minX: 290,
+        maxX: 740,
+        speed: 118,
       },
-      { type: 'crumble_shelf', x: 325, y: 310, w: 84, h: 18 },
-      { type: 'crumble_shelf', x: 480, y: 265, w: 84, h: 18 },
-      { type: 'crumble_shelf', x: 630, y: 225, w: 84, h: 18 },
+      { type: 'crumble_shelf', x: 320, y: 310, w: 90, h: 18, shakeDuration: 0.65 },
+      { type: 'crumble_shelf', x: 622, y: 225, w: 90, h: 18, shakeDuration: 0.65 },
     ],
   },
   {
@@ -1718,7 +1718,7 @@ export const LEVELS = [
       { x: 780, y: 245, w: 145, h: 18, oneWay: true, kind: 'shelf' },
     ],
     entities: [
-      { type: 'front_door', x: 175, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.3, pullStrength: 224 },
+      { type: 'front_door', x: 158, y: 344, w: 68, h: 122, firstDelay: 3.2, interval: 7.4, ringDuration: 4.3, pullStrength: 224 },
       { type: 'bouncy_couch', x: 260, y: 418, w: 105, h: 48 },
       { type: 'creaky_floor', x: 380, y: 458, w: 58, h: 10 },
       { type: 'grumpy_cat', x: 470, y: 430, w: 56, h: 36 },
@@ -1730,9 +1730,9 @@ export const LEVELS = [
         startY: 270,
         endX: 560,
         endY: 270,
-        w: 105,
+        w: 110,
         h: 18,
-        speed: 108,
+        speed: 0.74,
       },
       {
         type: 'timed_switch',
@@ -1741,7 +1741,7 @@ export const LEVELS = [
         w: 44,
         h: 14,
         linkId: 'summit-gate',
-        duration: 6.5,
+        duration: 7.5,
       },
       {
         type: 'gate',

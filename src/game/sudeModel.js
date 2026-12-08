@@ -216,14 +216,14 @@ function drawSudeSprite(
 
   if (isWalking) {
     if (walkSheet && walkSheet.naturalWidth >= 4) {
-      const fps = sude.urgent || mood === 'door_chase' ? 8.5 : 6.2;
+      const fps = sude.urgent || mood === 'door_chase' ? 7.6 : 5.4;
       const frameIdx = Math.floor(t * fps) % 4;
       const srcW = walkSheet.naturalWidth / 4;
       const srcH = walkSheet.naturalHeight || 480;
       const sheetTargetH = targetH * (480 / 452);
       const sheetFootOffset = sheetTargetH * (8 / 480);
       const targetW = sheetTargetH * (srcW / srcH);
-      const bobY = (frameIdx === 1 || frameIdx === 3 ? -2.5 : 0) * renderScale;
+      const bobY = -Math.abs(Math.sin(t * fps * Math.PI * 0.5)) * 2.0 * renderScale;
 
       ctx.save();
       ctx.translate(sude.x, sude.y + bobY);

@@ -411,6 +411,9 @@ export class MovingPlatform extends BaseEntity {
       dy: 0,
       ...props,
     });
+    if (this.speed > 5) {
+      this.speed = Math.min(0.9, Math.max(0.55, this.speed / 145));
+    }
   }
 
   update(dt) {
