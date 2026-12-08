@@ -664,6 +664,32 @@ button {
   gap: 5px;
 }
 
+.level-card.is-locked {
+  opacity: 0.72;
+  border-style: dashed;
+  background: rgba(243, 227, 204, 0.55);
+}
+
+.level-card.is-locked .level-num {
+  background: #cbb397;
+  color: var(--outline);
+}
+
+.cozy-btn-locked {
+  background: #e6d3b8;
+  color: var(--outline);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.88;
+}
+
+.cozy-btn-locked:hover,
+.cozy-btn-locked:active {
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+
 .level-card-top {
   display: flex;
   align-items: center;

@@ -53,7 +53,7 @@ export class Game {
     });
     this.renderer = new Renderer(canvas, this.assets);
     this.ui = new UIManager(uiLayer, touchControls, this.input, {
-      onPlay: () => this.startLevel(this.currentLevelIndex),
+      onPlay: () => this.startLevel(this.getNextPlayableLevelIndex()),
       onOpenLevelSelect: () => this.showLevelSelect(),
       onOpenMenu: () => this.showMenu(),
       onRetry: () => this.startLevel(this.currentLevelIndex),
@@ -163,10 +163,32 @@ export class Game {
     this.ui.hideResult();
     this.ui.setHudVisible(false);
     this.ui.setTouchControlsVisible(false);
+    const progress = this.storage.loadProgress();
     this.ui.showLevelSelect({
       levels: LEVELS,
-      progress: this.storage.loadProgress(),
+      progress,
+      unlocked: LEVELS.map((_, i) => this.isLevelUnlocked(i, progress)),
     });
+  }
+
+  isLevelUnlocked(index, progress = this.storage.loadProgress()) {
+    if (index <= 0) return true;
+    if (index >= LEVELS.length) return false;
+    const prevEarned = (progress.levels[LEVELS[index - 1].id]?.bones || 0) >= 1;
+    const selfEarned = (progress.levels[LEVELS[index].id]?.bones || 0) >= 1;
+    return prevEarned || selfEarned;
+  }
+
+  getNextPlayableLevelIndex(progress = this.storage.loadProgress()) {
+    let lastUnlocked = 0;
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (!this.isLevelUnlocked(i, progress)) break;
+      lastUnlocked = i;
+      if ((progress.levels[LEVELS[i].id]?.bones || 0) < 1) {
+        return i;
+      }
+    }
+    return lastUnlocked;
   }
 
   toggleOutfit() {
@@ -179,6 +201,7 @@ export class Game {
   }
 
   startLevel(index) {
+    if (!this.isLevelUnlocked(index)) return;
     this.ui.hideScreens();
     this.loadLevel(index, true);
   }

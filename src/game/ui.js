@@ -15,6 +15,7 @@ const UI_ICONS = {
   circle: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#f3e3cc" stroke="#4a3525" stroke-width="1.8" opacity="0.65"/></svg>`,
   arrowLeft: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 5l-5 5 5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   arrowRight: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 5l5 5-5 5" stroke="#4a3525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  lock: `<svg class="ui-svg ui-svg-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4" y="9" width="12" height="8.5" rx="2.5" fill="#e6d3b8" stroke="#4a3525" stroke-width="1.8"/><path d="M6.8 9V6.8a3.2 3.2 0 1 1 6.4 0V9" stroke="#4a3525" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="13.2" r="1.2" fill="#4a3525"/></svg>`,
 };
 
 function svgIcon(name) {
@@ -115,11 +116,12 @@ export class UIManager {
     });
   }
 
-  showLevelSelect({ levels, progress }) {
+  showLevelSelect({ levels, progress, unlocked = [] }) {
     if (!this.screenEl) return;
 
     const cardsHtml = levels
       .map((lvl, idx) => {
+        const isUnlocked = unlocked[idx] ?? idx === 0;
         const saved = progress.levels[lvl.id] || { bones: 0, bestTime: null };
         const bonesHtml = [1, 2, 3]
           .map(
@@ -127,13 +129,18 @@ export class UIManager {
               `<span class="bone-mini ${b <= saved.bones ? 'is-earned' : ''}">${svgIcon('bone')}</span>`,
           )
           .join('');
-        const timeText =
-          saved.bestTime !== null
+        const timeText = !isUnlocked
+          ? 'Önceki bölümü tamamla'
+          : saved.bestTime !== null
             ? `En iyi: ${saved.bestTime.toFixed(1)}s`
             : `Hedef: ${lvl.parTime}s`;
 
+        const actionBtn = isUnlocked
+          ? `<button type="button" class="cozy-btn cozy-btn-sm" data-pick-level="${idx}">Oyna</button>`
+          : `<button type="button" class="cozy-btn cozy-btn-sm cozy-btn-locked" disabled>${svgIcon('lock')}<span>Kilitli</span></button>`;
+
         return `
-          <div class="level-card">
+          <div class="level-card ${isUnlocked ? '' : 'is-locked'}">
             <div class="level-card-top">
               <span class="level-num">${lvl.index}</span>
               <div class="level-bones">${bonesHtml}</div>
@@ -141,7 +148,7 @@ export class UIManager {
             <h3 class="level-name">${lvl.title}</h3>
             <p class="level-sub">${lvl.subtitle}</p>
             <div class="level-meta">${timeText}</div>
-            <button type="button" class="cozy-btn cozy-btn-sm" data-pick-level="${idx}">Oyna</button>
+            ${actionBtn}
           </div>
         `;
       })
