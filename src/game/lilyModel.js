@@ -177,7 +177,13 @@ function drawLilySprite(
     bounceY = Math.sin(t * 10) * 0.7;
   } else if (state === 'run') {
     const speedRatio = Math.min(1.4, Math.max(0.55, Math.abs(vx) / 220));
-    if (hasCarry) {
+    if (runSheet && runSheet.naturalWidth >= 4) {
+      const fps = (hasCarry ? 11.2 : 10.5) * speedRatio;
+      sheetFrameIdx = Math.floor(t * fps) % 4;
+      activeSprite = runSheet;
+      bounceY = sheetFrameIdx === 2 || sheetFrameIdx === 3 ? -2.2 : 0;
+      tilt = 0.025;
+    } else if (hasCarry) {
       const cycle = t * 14 * speedRatio;
       const wave = Math.sin(cycle);
       activeSprite = carrySprite || runSprite || sprite;
@@ -185,12 +191,6 @@ function drawLilySprite(
       tilt = wave * 0.045 + 0.035;
       stretchX = 1 + wave * 0.03;
       stretchY = 1 - wave * 0.025;
-    } else if (runSheet && runSheet.naturalWidth >= 4) {
-      const fps = 10.5 * speedRatio;
-      sheetFrameIdx = Math.floor(t * fps) % 4;
-      activeSprite = runSheet;
-      bounceY = sheetFrameIdx === 2 || sheetFrameIdx === 3 ? -2.2 : 0;
-      tilt = 0.025;
     } else {
       const cycle = t * 13 * speedRatio;
       const wave = Math.sin(cycle);
@@ -201,7 +201,7 @@ function drawLilySprite(
       stretchY = 1 - wave * 0.025;
     }
   } else if (state === 'push') {
-    if (!hasCarry && runSheet && runSheet.naturalWidth >= 4) {
+    if (runSheet && runSheet.naturalWidth >= 4) {
       sheetFrameIdx = Math.floor(t * 6.5) % 4;
       activeSprite = runSheet;
       tilt = 0.14;
@@ -229,7 +229,9 @@ function drawLilySprite(
     stretchX = 1 - breath * 0.012;
   }
 
-  const targetH = isSleep ? 34 : 44;
+  const baseTargetH = isSleep ? 34 : 44;
+  const targetH = sheetFrameIdx >= 0 ? baseTargetH * (256 / 210) : baseTargetH;
+  const sheetFootOffset = sheetFrameIdx >= 0 ? targetH * (12 / 256) : 0;
   const srcW =
     sheetFrameIdx >= 0
       ? activeSprite.naturalWidth / 4
@@ -256,10 +258,13 @@ function drawLilySprite(
       srcW,
       srcH,
       -targetW / 2,
-      -targetH,
+      -targetH + sheetFootOffset,
       targetW,
       targetH,
     );
+    if (hasCarry) {
+      drawCarriedSock(ctx, targetW * 0.36, -targetH * 0.43 + sheetFootOffset, t);
+    }
   } else {
     ctx.drawImage(activeSprite, -targetW / 2, -targetH, targetW, targetH);
   }
@@ -843,6 +848,30 @@ function drawBarkEffects(ctx, t, facing) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('HAV!', 0, -2);
+  ctx.restore();
+}
+
+function drawCarriedSock(ctx, mx, my, t) {
+  ctx.save();
+  ctx.translate(mx, my);
+  ctx.rotate(Math.sin(t * 14) * 0.18 + 0.12);
+  ctx.fillStyle = '#fdf6ec';
+  ctx.strokeStyle = LILY_COLORS.outline;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-2, -1);
+  ctx.lineTo(3, -1);
+  ctx.lineTo(4.5, 5.5);
+  ctx.quadraticCurveTo(8.5, 7, 8, 9.5);
+  ctx.quadraticCurveTo(6.5, 11.5, 2.5, 9.5);
+  ctx.lineTo(-1.5, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#d97352';
+  ctx.fillRect(-0.5, 1.2, 4.2, 2);
   ctx.restore();
 }
 

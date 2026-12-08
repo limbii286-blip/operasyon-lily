@@ -196,7 +196,9 @@ function drawSudeSprite(
       const frameIdx = Math.floor(t * fps) % 4;
       const srcW = walkSheet.naturalWidth / 4;
       const srcH = walkSheet.naturalHeight || 480;
-      const targetW = targetH * (srcW / srcH);
+      const sheetTargetH = targetH * (480 / 452);
+      const sheetFootOffset = sheetTargetH * (8 / 480);
+      const targetW = sheetTargetH * (srcW / srcH);
       const bobY = (frameIdx === 1 || frameIdx === 3 ? -2.5 : 0) * renderScale;
 
       ctx.save();
@@ -209,9 +211,9 @@ function drawSudeSprite(
         srcW,
         srcH,
         -targetW / 2,
-        -targetH,
+        -sheetTargetH + sheetFootOffset,
         targetW,
-        targetH,
+        sheetTargetH,
       );
 
       ctx.save();
