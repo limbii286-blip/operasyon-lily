@@ -113,6 +113,7 @@ export class Game {
     this.escapeChaseFromDoor = false;
     this.sudeFacing = -1;
     this.sudeWaitingUnderLily = false;
+    this.seyhanPursuit = null;
     this.pendingLoseReason = '';
 
     this.elapsed = 0;
@@ -273,6 +274,7 @@ export class Game {
     this.escapeChaseFromDoor = false;
     this.sudeFacing = -1;
     this.sudeWaitingUnderLily = false;
+    this.seyhanPursuit = null;
     this.pendingLoseReason = '';
     this.ui.hideResult();
     if (startPlaying) {
@@ -319,6 +321,7 @@ export class Game {
       sudeReturning: this.sudeReturning,
       sudeArrivalReason: this.sudeArrivalReason,
       doorVisitor: this.doorVisitor,
+      seyhanPursuit: this.seyhanPursuit,
       sudeCaughtHold: this.sudeCaughtHold,
       caughtElapsed: this.sudeCaughtHold
         ? Math.max(0, (this.caughtCutsceneDuration || 2.8) - this.caughtModalDelay)
@@ -407,6 +410,35 @@ export class Game {
         }
       }
       this.#updateEffects(dt);
+      return;
+    }
+
+    if (this.seyhanPursuit) {
+      this.lily.vx = 0;
+      this.lily.animTime += dt;
+      this.lily.blinkTimer += dt;
+      this.lily.animState = 'sad';
+      if (!this.lily.onGround) {
+        this.lily.vy = Math.min(PHYSICS.maxFallSpeed, this.lily.vy + PHYSICS.gravity * dt);
+        this.lily.y = Math.min(466 - this.lily.h, this.lily.y + this.lily.vy * dt);
+        if (this.lily.y + this.lily.h >= 466) {
+          this.lily.vy = 0;
+          this.lily.onGround = true;
+        }
+      }
+      const lilyCx = this.lily.x + this.lily.w / 2;
+      const dx = lilyCx - this.seyhanPursuit.x;
+      if (Math.abs(dx) <= 38) {
+        this.sudeX = this.seyhanPursuit.x;
+        const reason = this.seyhanPursuit.reason;
+        this.seyhanPursuit = null;
+        this.#loseLevel(reason, 'Yandın!', { bySude: true });
+        return;
+      }
+      this.seyhanPursuit.facing = Math.sign(dx) || -1;
+      this.seyhanPursuit.x += this.seyhanPursuit.facing * Math.min(Math.abs(dx), 250 * dt);
+      this.#updateEffects(dt);
+      this.#syncHud();
       return;
     }
 
@@ -636,12 +668,20 @@ export class Game {
         sudeActive: this.state === GAME_STATES.ESCAPE || this.sudeInvestigating,
       });
       if (entity instanceof SeyhanGuard && entity.spottedLily) {
+        entity.hiddenForChase = true;
         this.activeCatcher = 'seyhan';
-        this.#loseLevel(
-          "Seyhan seni mutfakta yakaladı! 'Mutfaktan çık Lily!'",
-          'Yandın!',
-          { bySude: true },
-        );
+        this.doorVisitor = null;
+        this.sudeInvestigating = false;
+        this.lily.vx = 0;
+        this.lily.animState = 'sad';
+        const seyhanCx = entity.x + entity.w / 2;
+        const lilyCx = this.lily.x + this.lily.w / 2;
+        this.seyhanPursuit = {
+          x: seyhanCx,
+          facing: lilyCx < seyhanCx ? -1 : 1,
+          reason: "Seyhan seni mutfakta yakaladı! 'Mutfaktan çık Lily!'",
+        };
+        this.audio.play('bark');
         return;
       }
       if (entity instanceof DadFeeder) {
@@ -1066,12 +1106,19 @@ export class Game {
   }
 
   #pickCatcher(level) {
-    if (level?.catcher) return level.catcher;
-    const roll = Math.random();
-    if (roll < 0.7) return 'sude';
-    if (roll < 0.8) return 'selinay';
-    if (roll < 0.9) return 'erkan';
-    return 'seyhan';
+    const hasSeyhan = Boolean(level?.entities?.some((e) => e.type === 'seyhan_guard'));
+    const hasErkan = Boolean(level?.entities?.some((e) => e.type === 'dad_feeder'));
+    let chosen = level?.catcher;
+    if (!chosen) {
+      const roll = Math.random();
+      if (roll < 0.7) chosen = 'sude';
+      else if (roll < 0.8) chosen = 'selinay';
+      else if (roll < 0.9) chosen = 'erkan';
+      else chosen = 'seyhan';
+    }
+    if (chosen === 'seyhan' && hasSeyhan) return 'sude';
+    if (chosen === 'erkan' && hasErkan) return 'sude';
+    return chosen;
   }
 
   #catcherDisplayName(character = this.activeCatcher) {

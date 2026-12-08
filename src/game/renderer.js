@@ -79,10 +79,22 @@ export class Renderer {
     this.#drawBackground(ctx, state.roomTheme || 'kitchen', elapsed, vpX);
     this.#drawPlatforms(ctx, platforms, vpX, state.roomTheme || 'kitchen');
 
+    const activeActorChar = state.seyhanPursuit
+      ? 'seyhan'
+      : state.state === GAME_STATES.PLAYING && !state.sudeInvestigating && state.doorVisitor
+        ? state.doorVisitor.character || state.activeCatcher
+        : state.state === GAME_STATES.ESCAPE ||
+            state.state === GAME_STATES.WON ||
+            (state.state === GAME_STATES.CAUGHT && state.sudeCaughtHold) ||
+            (state.state === GAME_STATES.PLAYING && state.sudeInvestigating)
+          ? state.activeCatcher
+          : null;
+
     for (const entity of entities) {
       if (entity.type === 'front_door') {
         this.#drawFrontDoor(ctx, entity, elapsed, vpX);
       } else if (entity.type === 'dad_feeder') {
+        if (activeActorChar === 'erkan') continue;
         drawDadAtTable(ctx, entity, {
           assets: this.assets,
           elapsed,
@@ -98,6 +110,7 @@ export class Renderer {
 
     for (const entity of entities) {
       if (entity.type === 'front_door' || entity.type === 'dad_feeder') continue;
+      if (entity.type === 'seyhan_guard' && (entity.hiddenForChase || activeActorChar === 'seyhan')) continue;
       this.#drawEntity(ctx, entity, elapsed, vpX, platforms, entities);
     }
 
@@ -2013,6 +2026,20 @@ export class Renderer {
         ctx,
         { x: 825, y: floorY, facing: -1, mood: 'wave', character: 'sude', animTime: elapsed },
         { assets: this.assets, renderScale: 1.2 },
+      );
+    } else if (state.seyhanPursuit) {
+      drawSude(
+        ctx,
+        {
+          x: state.seyhanPursuit.x,
+          y: floorY,
+          facing: state.seyhanPursuit.facing,
+          mood: 'door_chase',
+          character: 'seyhan',
+          urgent: true,
+          animTime: elapsed,
+        },
+        { assets: this.assets, renderScale: 1.15 },
       );
     } else if (state.state === GAME_STATES.PLAYING && state.sudeInvestigating) {
       drawSude(
