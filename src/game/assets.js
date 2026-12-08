@@ -52,20 +52,8 @@ export const SPRITE_MANIFEST = {
   selinay_crouch_natural: 'assets/sprites/selinay_crouch_natural.png',
   selinay_hold_gingham: 'assets/sprites/selinay_hold_gingham.png',
   selinay_hold_natural: 'assets/sprites/selinay_hold_natural.png',
-  pouf: 'assets/sprites/pouf.png',
-  robot_vacuum: 'assets/sprites/robot_vacuum.png',
-  bouncy_couch: 'assets/sprites/bouncy_couch.png',
-  pillow: 'assets/sprites/pillow.png',
-  creaky_floor: 'assets/sprites/creaky_floor.png',
   eko_sleep: 'assets/sprites/eko_sleep.png',
   eko_angry: 'assets/sprites/eko_angry.png',
-  bed: 'assets/sprites/bed.png',
-  cookie_plate: 'assets/sprites/cookie_plate.png',
-  treat_jar: 'assets/sprites/treat_jar.png',
-  sock: 'assets/sprites/sock.png',
-  bg_kitchen: 'assets/backgrounds/bg_kitchen.png',
-  bg_living_room: 'assets/backgrounds/bg_living_room.png',
-  bg_bedroom: 'assets/backgrounds/bg_bedroom.png',
 };
 
 export class AssetManager {

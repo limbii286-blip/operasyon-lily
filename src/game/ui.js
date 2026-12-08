@@ -192,15 +192,6 @@ export class UIManager {
     `;
     this.screenEl.classList.add('is-visible');
 
-    const logoImg = this.screenEl.querySelector('[data-menu-logo]');
-    logoImg?.addEventListener(
-      'error',
-      () => {
-        logoImg.src = './public/assets/sprites/menu_logo.png';
-      },
-      { once: true },
-    );
-
     this.screenEl.querySelector('[data-back-menu]')?.addEventListener('click', () => {
       this.callbacks.onOpenMenu?.();
     });
@@ -254,6 +245,8 @@ export class UIManager {
   }
 
   showResult(result) {
+    this.loseKeyCleanup?.();
+    this.loseKeyCleanup = null;
     if (!this.modalEl) return;
 
     if (result.won) {

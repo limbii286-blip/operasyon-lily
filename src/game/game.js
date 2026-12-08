@@ -988,6 +988,7 @@ export class Game {
 
   #winLevel() {
     this.state = GAME_STATES.WON;
+    this.doorVisitor = null;
     this.lily.vx = 0;
     this.lily.vy = 0;
     this.lily.animState = 'sleep';
@@ -1021,6 +1022,7 @@ export class Game {
   #loseLevel(reason, title = 'Yakalandın!', options = {}) {
     const { bySude = true } = options;
     this.state = GAME_STATES.CAUGHT;
+    this.doorVisitor = null;
     this.audio.play('caught');
     this.ui.setTouchControlsVisible(false);
     if (bySude) {

@@ -367,26 +367,6 @@ function drawSingleLeg(ctx, topX, topY, footX, footY, color, isHind) {
     ctx.quadraticCurveTo(topX - 5.8, topY + 5, footX - 2.2, footY - 2);
     ctx.lineTo(footX + 2.2, footY - 2);
     ctx.quadraticCurveTo(topX + 2.8, topY + 6, topX + 3.2, topY);
-  } else if (state === 'sad') {
-    ctx.strokeStyle = LILY_COLORS.outline;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
-    ctx.stroke();
-
-    // Üzgün kaş & gözyaşı
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-2, -6.5);
-    ctx.lineTo(2.5, -8.5);
-    ctx.moveTo(6.5, -8.5);
-    ctx.lineTo(10.5, -6.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#7ec4e8';
-    ctx.beginPath();
-    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
   } else {
     ctx.moveTo(topX - 2.1, topY);
     ctx.lineTo(footX - 1.8, footY - 2);
@@ -696,26 +676,6 @@ function drawHead(ctx, lily, t, state) {
     ctx.beginPath();
     ctx.arc(5.2, -2.2, 2.8, 0.2, Math.PI - 0.2);
     ctx.stroke();
-  } else if (state === 'sad') {
-    ctx.strokeStyle = LILY_COLORS.outline;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(10.5, 4.4, 2.2, Math.PI + 0.25, -0.25);
-    ctx.stroke();
-
-    // Üzgün kaş & gözyaşı
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-2, -6.5);
-    ctx.lineTo(2.5, -8.5);
-    ctx.moveTo(6.5, -8.5);
-    ctx.lineTo(10.5, -6.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#7ec4e8';
-    ctx.beginPath();
-    ctx.arc(3.5, 1.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
   } else {
     drawRealisticDogEye(ctx, 5.4, -2.6, 3.4);
     drawRealisticDogEye(ctx, 10.4, -3.0, 2.35);
