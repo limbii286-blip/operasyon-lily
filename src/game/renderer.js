@@ -31,30 +31,15 @@ export class Renderer {
   }
 
   resize() {
-    const parent = this.canvas.parentElement;
-    let availW = parent ? parent.clientWidth : window.innerWidth;
-    let availH = parent ? parent.clientHeight : window.innerHeight;
-    if (parent && typeof getComputedStyle === 'function') {
-      const cs = getComputedStyle(parent);
-      availW -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      availH -= (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    }
-    if (availW <= 0 || availH <= 0) return;
-
-    const targetAspect = WORLD_WIDTH / WORLD_HEIGHT;
-    let cssW = availW;
-    let cssH = cssW / targetAspect;
-
-    if (cssH > availH) {
-      cssH = availH;
-      cssW = cssH * targetAspect;
-    }
-
+    this.canvas.style.width = '';
+    this.canvas.style.height = '';
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.style.width = `${Math.floor(cssW)}px`;
-    this.canvas.style.height = `${Math.floor(cssH)}px`;
-    this.canvas.width = Math.floor(WORLD_WIDTH * this.dpr);
-    this.canvas.height = Math.floor(WORLD_HEIGHT * this.dpr);
+    const targetW = Math.floor(WORLD_WIDTH * this.dpr);
+    const targetH = Math.floor(WORLD_HEIGHT * this.dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
   }
 
   /**

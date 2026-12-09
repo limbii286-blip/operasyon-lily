@@ -125,6 +125,8 @@ export class Game {
   async start() {
     window.addEventListener('resize', this.#onResize);
     window.addEventListener('orientationchange', this.#onOrientationChange);
+    window.addEventListener('load', this.#onResize);
+    window.visualViewport?.addEventListener('resize', this.#onResize);
     this.input.attach();
     this.ui.init(LEVELS.length, this.audio.muted);
     this.loadLevel(0, false);
@@ -141,6 +143,8 @@ export class Game {
     }
     window.removeEventListener('resize', this.#onResize);
     window.removeEventListener('orientationchange', this.#onOrientationChange);
+    window.removeEventListener('load', this.#onResize);
+    window.visualViewport?.removeEventListener('resize', this.#onResize);
     this.input.detach();
   }
 
